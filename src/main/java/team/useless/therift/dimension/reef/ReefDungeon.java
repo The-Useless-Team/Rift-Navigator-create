@@ -59,7 +59,11 @@ public final class ReefDungeon {
     public static final int CY = 8, CTOP = 34, CR = 40, SHAFT_Z = -54, TUNNEL = 36;
     public static final int[][] MOUTHS = {{-37, 0}, {0, -37}, {37, 4}, {4, 37}};
     public static final int[][] EMPTY_SHELLS = {{-25, -13}, {18, -24}, {-13, 27}};
-    public static final int[][] BELLS = {{-20, 2}, {2, -20}, {20, -1}, {-1, 20}};
+    public static final int[][] BELLS = {{-14, 14}, {-14, -14}, {14, -14}, {14, 14}};
+    /** Great bells of a dungeon not rebuilt since 2 January 2027: one of them hid the Hermit from whoever came in (the team). */
+    static final int[][] OLD_BELLS = {{-20, 2}, {2, -20}, {20, -1}, {-1, 20}};
+    /** Columns of the cistern, which the Deep Hermit breaks by bursting out of the floor. */
+    static final String PIER = "pier";
     /** Names of the doors. */
     static final String DIVE = "drowned";
     /** Entrance of the column room, which falls behind the player. */
@@ -3819,21 +3823,23 @@ public final class ReefDungeon {
                     }
                     for (int y = CY + 1; y <= CY + columnHeight(i); y++) {
                         final int k = y - CY;
-                        plan.set(c.getX() + x, y, c.getZ() + z, k == 1 || k == columnHeight(i) ? mossy : k == 12 ? lamp : pillar);
+                        gate(PIER + i, c.getX() + x, y, c.getZ() + z, k == 1 || k == columnHeight(i) ? mossy : k == 12 ? lamp : pillar);
                     }
                 }
             }
         }
         for (int[] b : BELLS) {
+            // the frame faces the middle: the Hermit, swept round the drain, passes in front of it
+            final int way = b[0] * b[1] > 0 ? -1 : 1;
             for (int s = -1; s <= 1; s += 2) {
                 for (int k = 1; k <= 13; k++) {
-                    plan.set(b[0] + s * 4, CY + k, b[1] - s * 4, k > 12 ? mossy : pillar);
+                    plan.set(b[0] + s * 4, CY + k, b[1] + way * s * 4, k > 12 ? mossy : pillar);
                 }
             }
             for (int t = -4; t <= 4; t++) {
-                plan.set(b[0] + t, CY + 13, b[1] - t, chiseled);
-                plan.set(b[0] + t, CY + 14, b[1] - t, mossy);
-                plan.set(b[0] + t + 1, CY + 14, b[1] - t, mossy);
+                plan.set(b[0] + t, CY + 13, b[1] + way * t, chiseled);
+                plan.set(b[0] + t, CY + 14, b[1] + way * t, mossy);
+                plan.set(b[0] + t + 1, CY + 14, b[1] + way * t, mossy);
             }
             for (int x = -3; x <= 3; x++) {
                 for (int z = -3; z <= 3; z++) {
@@ -3908,8 +3914,20 @@ public final class ReefDungeon {
         pearlGarden();
     }
 
+    /** Air kept under a great bell when the cistern is flooded: one breathes there, and rings it. */
+    static boolean isPocket(int x, int y, int z, int[][] bells) {
+        final int k = y - CY - 5;
+        final double inside = k < 0 || k > 6 ? -1 : k == 0 ? 2.1 : k < 3 ? 1.6 : k < 6 ? 1 : 0.2;
+        return java.util.Arrays.stream(bells).anyMatch(b -> hypot(x - b[0], z - b[1]) <= inside);
+    }
+
+    /** None on the axis of the door: the Hermit is seen as soon as one comes in (the team, 2 January 2027). */
     public static BlockPos column(int i) {
-        final double a = (i * 36 + 9) * RAD;
+        return column(i, 0);
+    }
+
+    static BlockPos column(int i, int turn) {
+        final double a = (i * 36 + turn) * RAD;
         return new BlockPos((int) Math.round(31 * Math.cos(a)), CY, (int) Math.round(31 * Math.sin(a)));
     }
 

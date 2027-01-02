@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * <p> Phase 1: its large claw, when it misses, stays planted in the ground for 5 s. At 65%, the great tide (the team, 2 January 2027): it tears cogwheels off
  * the water gates and the water comes back twelve blocks high; they must be put back before time runs out, under its geysers and jets that knock them out of the players' hands, otherwise it regains 8% of its health and it starts
  * again. Phase 3: it rolls and bounces off the walls towards the players; only the cracked walls under the mouths stun it, the bases give shelter. Below 35%, the shell shatters: it runs to put on one of the three left, which can be broken before it gets
- * there.
+ * there. From then on only its bare body can be hurt, its claw no longer sticks, and a cracked wall breaks the shell it put back on (the team, 2 January 2027).
  * <p> What follows the number of players, four at most: health, wheels torn off and time to put them back, geysers, jets, bounces, length of the stun, crabs.
  */
 public final class ReefHermit extends HermitBoss {
@@ -87,7 +87,8 @@ public final class ReefHermit extends HermitBoss {
             case SLEEP, WAKE, ROAR, RETURN, TEAR, FLOOD, DRESS -> 0;
             case STUCK, STUNNED -> 1;
             case BACK -> 1.25f;
-            default -> bare() ? BARE : SHELL;
+            // last phase: nothing gets through while it wears a shell, one has to break it first
+            default -> bare() ? BARE : stage() == 4 ? 0 : SHELL;
         };
     }
 
@@ -239,7 +240,7 @@ public final class ReefHermit extends HermitBoss {
         rest = bare() ? 14 : 24;
         switch (done) {
             case CLAW -> {
-                if (!struck) {
+                if (!struck && stage() < 4) {
                     act(Action.STUCK);
                     return;
                 }
@@ -262,8 +263,7 @@ public final class ReefHermit extends HermitBoss {
                 calm = 9;
             }
             case STUNNED -> {
-                if (stage() == 4 && !bare()) {
-                    lose(server);
+                if (stage() == 4) {
                     nextRun = tickCount + 160;
                 }
             }
@@ -396,6 +396,9 @@ public final class ReefHermit extends HermitBoss {
         if (wall >= 0 || !cracked) {
             if (wall >= 0) {
                 ReefTide.crush(server, site, wall, heading);
+            }
+            if (stage() == 4) {
+                lose(server); // at the impact itself: it can be seen why it can be hurt again
             }
             act(Action.STUNNED);
             left = SylvanGuardian.pace(Action.STUNNED.ticks, 80, crowd);

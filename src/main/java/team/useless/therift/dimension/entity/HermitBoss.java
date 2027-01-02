@@ -61,7 +61,7 @@ public abstract class HermitBoss extends RiftMonster {
         /** Without a shell, it runs to put one back on. */
         RUN(260), DRESS(30),
         /** Second Hermit. */
-        VICE(52), INK(46), SURGE(90), SWELL(110), BUBBLES(60), PEARLS(90), MAELSTROM(200),
+        VICE(52), INK(46), SURGE(90), DIVE(150), PEARLS(90), MAELSTROM(700),
         /** First Hermit: it tears the wheels off the water gates. */
         TEAR(64);
 
@@ -712,6 +712,8 @@ public abstract class HermitBoss extends RiftMonster {
         final float[] ends = ends();
         if (stage() <= ends.length) {
             dealt = Math.min(dealt, getHealth() - getMaxHealth() * Math.max(ends[stage() - 1], least()));
+        } else {
+            dealt = Math.min(dealt, getHealth() - getMaxHealth() * least());
         }
         final boolean hurt = dealt > 0 && super.hurt(source, dealt);
         if (hurt) {
@@ -723,6 +725,8 @@ public abstract class HermitBoss extends RiftMonster {
         }
         if (stageOver() && (action() == Action.STUNNED || action() == Action.BACK || action() == Action.STUCK)) {
             left = Math.min(left, 1);
+        } else if (hurt && action() == Action.STUNNED && untouchable()) {
+            left = Math.min(left, 10);
         }
         return hurt;
     }

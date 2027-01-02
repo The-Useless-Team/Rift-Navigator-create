@@ -475,6 +475,9 @@ public final class ReefWorks {
         if (gate.startsWith(ReefDungeon.CRACK)) {
             return ReefTide.isBroken(site, gate.charAt(gate.length() - 1) - '0');
         }
+        if (gate.startsWith(ReefDungeon.PIER)) {
+            return ReefArena.isBroken(site, gate.charAt(gate.length() - 1) - '0');
+        }
         if (gate.startsWith("trap")) {
             return !ReefTraps.isShut(site, gate.charAt(4) - '0');
         }

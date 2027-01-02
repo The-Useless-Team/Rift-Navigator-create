@@ -79,7 +79,7 @@ public final class ReefCreatures {
             0x7A6A54, 0x6EA04A, () -> boss(200, 5.25));
     public static final DeferredHolder<EntityType<?>, EntityType<DeepHermit>> DEEP_HERMIT = mob("deep_hermit",
             EntityType.Builder.of(DeepHermit::new, MobCategory.MONSTER).sized(7.5f, 11.5f).eyeHeight(5f).fireImmune().noSave().clientTrackingRange(12),
-            0x33485C, 0xC88C3C, () -> boss(400, 7.35));
+            0x33485C, 0xC88C3C, () -> boss(400, 10.5));
     public static final DeferredHolder<EntityType<?>, EntityType<MossCrab>> MOSS_CRAB = mob("moss_crab",
             EntityType.Builder.of(MossCrab::new, MobCategory.MONSTER).sized(1.2f, 0.8f).clientTrackingRange(8),
             0x5F8A44, 0xD88C64, () -> monster(14, 0.26, 3).add(Attributes.ARMOR, 4).add(Attributes.STEP_HEIGHT, 1.1));

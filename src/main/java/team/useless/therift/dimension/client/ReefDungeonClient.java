@@ -41,7 +41,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /** Rendering and animations of the reef dungeon's creatures ({@link ReefDungeonModels}). */
 @EventBusSubscriber(modid = TheRift.MOD_ID, value = Dist.CLIENT)
 public final class ReefDungeonClient {
-    private static final ModelLayerLocation HERMIT = layer("reef_hermit"), BARE = layer("reef_hermit_bare"), DEEP = layer("deep_hermit"), CRAB = layer("moss_crab"),
+    private static final ModelLayerLocation HERMIT = layer("reef_hermit"), BARE = layer("reef_hermit_bare"), DEEP = layer("deep_hermit"), DEEP_BARE = layer("deep_hermit_bare"), CRAB = layer("moss_crab"),
             JAR = layer("spitting_jar"), SHELL = layer("reef_shell"), SPEAR = layer("spear_fish"), URCHIN = layer("rolling_urchin"), BALL = layer("reef_ball");
     /** The models are made at a convenient scale; wanted sizes: about 9 and 13 blocks high. */
     private static final float SCALE = 1.4f, DEEP_SCALE = 2.2f;
@@ -71,6 +71,7 @@ public final class ReefDungeonClient {
         event.registerLayerDefinition(HERMIT, ReefDungeonModels::reefHermit);
         event.registerLayerDefinition(BARE, ReefDungeonModels::reefHermitBare);
         event.registerLayerDefinition(DEEP, ReefDungeonModels::reefHermitDeep);
+        event.registerLayerDefinition(DEEP_BARE, ReefDungeonModels::reefHermitDeepBare);
         event.registerLayerDefinition(CRAB, ReefDungeonModels::mossCrab);
         event.registerLayerDefinition(JAR, ReefDungeonModels::spittingJar);
         event.registerLayerDefinition(SPEAR, ReefDungeonModels::spearFish);
@@ -142,7 +143,7 @@ public final class ReefDungeonClient {
     // --- The Hermits ---
 
     private static final class HermitModel extends Model<HermitBoss> {
-        /** Clips of the .bbmodel: reef_hermit, reef_hermit_bare or reef_hermit_deep. */
+        /** Clips of the .bbmodel: reef_hermit or reef_hermit_deep, "_bare" without the shell. */
         private final String id;
         /** Dying: no red veil during the whole fall. */
         private boolean dying;
@@ -175,6 +176,8 @@ public final class ReefDungeonClient {
                 case IDLE, RETURN -> play(id, "rest", age, 1);
                 // it stays curled up for as long as it bounces
                 case ROLL -> play(id, "roll", Math.min(since, 100), 1);
+                // curled up for as long as the whirlpool carries it
+                case MAELSTROM -> play(id, "maelstrom", Math.min(since, 150), 1);
                 default -> play(id, action.name().toLowerCase(java.util.Locale.ROOT), since, 1);
             }
             if (action != Action.BACK && action != Action.RUN) {
@@ -185,7 +188,6 @@ public final class ReefDungeonClient {
 
     private static final class HermitRenderer extends MobRenderer<HermitBoss, HermitModel> {
         private final HermitModel dressed;
-        @org.jetbrains.annotations.Nullable
         private final HermitModel naked;
         private final boolean deep;
         private boolean bare;
@@ -194,7 +196,7 @@ public final class ReefDungeonClient {
             super(context, new HermitModel(context.bakeLayer(deep ? DEEP : HERMIT), deep ? "reef_hermit_deep" : "reef_hermit"), deep ? 4.5f : 3f);
             this.deep = deep;
             dressed = model;
-            naked = deep ? null : new HermitModel(context.bakeLayer(BARE), "reef_hermit_bare");
+            naked = new HermitModel(context.bakeLayer(deep ? DEEP_BARE : BARE), deep ? "reef_hermit_deep_bare" : "reef_hermit_bare");
             addLayer(new EyesLayer<>(this) {
                 @Override
                 public RenderType renderType() {
@@ -204,12 +206,12 @@ public final class ReefDungeonClient {
         }
 
         private String name() {
-            return deep ? "reef_hermit_deep" : bare ? "reef_hermit_bare" : "reef_hermit";
+            return (deep ? "reef_hermit_deep" : "reef_hermit") + (bare ? "_bare" : "");
         }
 
         @Override
         public void render(HermitBoss boss, float yaw, float partial, PoseStack stack, MultiBufferSource buffers, int light) {
-            bare = naked != null && boss.bare();
+            bare = boss.bare();
             model = bare ? naked : dressed;
             model.dying = boss.deathTime > 0;
             super.render(boss, yaw, partial, stack, buffers, light);
@@ -227,6 +229,9 @@ public final class ReefDungeonClient {
             if (boss.action() == Action.ROLL) {
                 final float turning = Math.max(0, since - 45);
                 spin(stack, middle, Axis.XP.rotationDegrees(turning > 0 ? turning * 19 : -14 * ease(since, 10, 30)));
+            } else if (boss.action() == Action.MAELSTROM) { // like a top, faster and faster
+                final float spun = Math.max(0, since - 30);
+                stack.mulPose(Axis.YP.rotationDegrees(Math.min(spun, 60) * spun * 0.13f));
             } else if (boss.action() == Action.BACK) {
                 final float over = ease(since, 0, 12) * (1 - ease(since, 146, 12));
                 spin(stack, 2.1f, Axis.ZP.rotationDegrees(168 * over + Mth.sin(since * 0.25f) * 5 * over));

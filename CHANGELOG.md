@@ -24,6 +24,11 @@ All notable changes to The Rift. Minecraft 1.21.1, NeoForge.
 - Lagoon Hermit: the fight now uses what the dungeon teaches. At 65% health it tears wheels off the four water gates and the tide comes back, twelve blocks deep: find the wheels at the bottom and put each one
   back on an axle of its size to drive the water out, while its jets and geysers knock them out of your hands. Four wheels alone, up to seven with four players, in less time. Its rolling charge now bounces from one player to another, and only the cracked
   walls under the bronze mouths stun it. The four valves of its hall are gone. On an already explored island, run `/rift reef rebuild` once (server and players need the same jar).
+- Lagoon Hermit, last phase: nothing hurts it while it wears its shell. Make its charge end in a cracked wall: the shell breaks there, and only then can it be hit. Its claw no longer gets stuck at that point.
+- Hermit of the Depths: the fight is new, and harder. At 70% health the water swallows the whole cistern, up to the ceiling. The only air is under the great bells that still shine; it runs out as you
+  breathe it, and it escapes when you ring the bell or when the Hermit bursts out of the floor right beside it. Each burst also brings down the column it touches. Below 35% the drain opens: the whirlpool pulls
+  you in unless a column shelters you, and sweeps the Hermit round the room. Ring a bell just as it passes in front to throw it onto the drain; the third time, its shell breaks for good. Its blows hit harder.
+  The bells and columns have moved, so you see it as soon as you walk in. On an already explored island, run `/rift reef rebuild` once (server and players need the same jar).
 - Hermits: they no longer get stuck behind the bases of their arena. The Lagoon Hermit's water jet, claw and sweep no longer go through them, and the red zone stops where the jet does.
 - Reef dungeon: the server no longer freezes for several seconds when a player first gets there after a restart. Dropped right in front of it, the dungeon wakes up a few seconds later.
 - The crafting table gives way to specialised benches. The Castaway Workbench (wood, stone, canvas, furniture, food) and the Castaway Forge (rift alloy, tools, weapons, armour) show their items on

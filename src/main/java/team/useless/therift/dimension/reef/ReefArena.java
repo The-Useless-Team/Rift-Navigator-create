@@ -50,7 +50,9 @@ public final class ReefArena {
     private static final int BELL_TICKS = 400;
     /** Arenas draining: layer to remove next. The water drops one layer at a time (the team, 29 December 2026). */
     private static final java.util.Map<Key, Integer> EBB = new java.util.HashMap<>();
-    private static final int EBB_TICKS = 16, LAYERS = 6;
+    private static final int EBB_TICKS = 6;
+    /** Layers of water that fill the cistern up to its ceiling. */
+    public static final int LAYERS = ReefDungeon.CTOP - ReefDungeon.CY - 1;
     /** The great tide goes away at once: the wheel has restarted. */
     private static final int TIDE_TICKS = 4;
 
@@ -63,6 +65,10 @@ public final class ReefArena {
         EBB.clear();
         FILL.clear();
         FILMED.clear();
+        BROKEN.clear();
+        DEPTH.clear();
+        CROWD.clear();
+        USED.clear();
         ReefTide.clear();
     }
 
@@ -164,7 +170,10 @@ public final class ReefArena {
         final List<Vec3> all = new ArrayList<>();
         for (int i = 0; i < (deep ? 10 : 8); i++) {
             if (deep) {
-                final BlockPos c = ReefDungeon.column(i);
+                if (isBroken(site, i)) {
+                    continue;
+                }
+                final BlockPos c = ReefDungeon.column(i, OLD.contains(site) ? 9 : 0);
                 all.add(site.point(c.getX(), ReefDungeon.CY + 1, c.getZ()));
             } else {
                 final double a = Math.toRadians(i * 45 + 22.5);
@@ -176,7 +185,7 @@ public final class ReefArena {
 
     /** The great bells of the cistern and their frames: they shelter no one, but the Hermit goes around them. */
     public static List<Vec3> bells(ReefSite site) {
-        return java.util.Arrays.stream(ReefDungeon.BELLS).map(b -> site.point(b[0], ReefDungeon.CY + 1, b[1])).toList();
+        return java.util.Arrays.stream(places(site)).map(b -> site.point(b[0], ReefDungeon.CY + 1, b[1])).toList();
     }
 
     public static List<Vec3> emptyShells(ReefSite site) {
@@ -197,7 +206,83 @@ public final class ReefArena {
     }
 
     public static Vec3 bell(ReefSite site, int i) {
-        return site.point(ReefDungeon.BELLS[i][0], ReefDungeon.CY + 1, ReefDungeon.BELLS[i][1]);
+        return site.point(places(site)[i][0], ReefDungeon.CY + 1, places(site)[i][1]);
+    }
+
+    /** Dungeons whose cistern still has its old bells and columns: the fight goes on there, without a broken column. */
+    private static final Set<ReefSite> OLD = new HashSet<>();
+
+    private static int[][] places(ReefSite site) {
+        return OLD.contains(site) ? ReefDungeon.OLD_BELLS : ReefDungeon.BELLS;
+    }
+
+    // --- Columns of the cistern ---
+
+    /** Broken columns, oldest first. */
+    private static final java.util.Map<ReefSite, List<Integer>> BROKEN = new java.util.HashMap<>();
+    /** At least this many columns stand, to shelter from the whirlpool. */
+    private static final int STANDING = 4;
+
+    static boolean isBroken(ReefSite site, int i) {
+        final List<Integer> broken = BROKEN.get(site);
+        return broken != null && broken.contains(i);
+    }
+
+    /** The Hermit bursts out here: the column it touches falls, and the oldest one grows back if too few are left. {@code depth}: layers of water. */
+    public static boolean shatter(ServerLevel level, ReefSite site, Vec3 at, double reach, int depth) {
+        if (OLD.contains(site)) {
+            return false;
+        }
+        final ReefPlan plan = ReefDungeon.plan(site);
+        for (int i = 0; i < 10; i++) {
+            final BlockPos c = ReefDungeon.column(i);
+            final Vec3 middle = site.point(c.getX(), ReefDungeon.CY + 1, c.getZ());
+            if (isBroken(site, i) || Math.hypot(middle.x - at.x, middle.z - at.z) > reach) {
+                continue;
+            }
+            final List<Integer> broken = BROKEN.computeIfAbsent(site, s -> new ArrayList<>());
+            broken.add(i);
+            final List<ReefMoves.Piece> pieces = new ArrayList<>();
+            for (BlockPos p : plan.gate(ReefDungeon.PIER + i)) {
+                final BlockPos pos = site.toWorld(p);
+                if (pieces.size() < 60 && level.random.nextInt(3) == 0) {
+                    final double a = level.random.nextDouble() * Math.PI * 2, r = 2 + level.random.nextDouble() * 5;
+                    pieces.add(ReefLessons.thrown(level.getBlockState(pos), Vec3.atBottomCenterOf(pos), new Vec3(Math.cos(a) * r, 0, Math.sin(a) * r), ReefDungeon.CY + 1, level.random));
+                }
+                level.setBlock(pos, p.getY() <= ReefDungeon.CY + depth ? ReefDungeon.water() : Blocks.AIR.defaultBlockState(), ReefWorks.QUIET);
+            }
+            ReefWorks.settle(level, site, c.offset(-4, 0, -4), c.offset(4, ReefDungeon.CTOP - ReefDungeon.CY, 4));
+            ReefMoves.scatter(level, site, pieces, middle.lerp(center(site, true), 0.2).add(0, 3, 0), 26);
+            level.playSound(null, BlockPos.containing(middle), SoundContent.DUNGEON_DOOR_OPEN.get(), SoundSource.BLOCKS, 5f, 0.5f);
+            if (10 - broken.size() < STANDING) {
+                // never on top of somebody
+                for (Integer old : List.copyOf(broken)) {
+                    final BlockPos o = ReefDungeon.column(old);
+                    final Vec3 foot = site.point(o.getX(), ReefDungeon.CY + 1, o.getZ());
+                    if (old != i && level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(foot, foot).inflate(3, 26, 3)).isEmpty()) {
+                        broken.remove(old);
+                        ReefWorks.gate(level, site, ReefDungeon.PIER + old);
+                        break;
+                    }
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** All the great bells at once, lit and ready or silent. */
+    public static void hush(ServerLevel level, ReefSite site, boolean silent) {
+        for (int[] b : places(site)) {
+            final BlockPos pos = site.toWorld(b[0], ReefDungeon.CY + 4, b[1]);
+            light(level, pos, !silent);
+            USED.remove(pos);
+            if (silent) {
+                SILENT.put(pos, Long.MAX_VALUE);
+            } else {
+                SILENT.remove(pos);
+            }
+        }
     }
 
     // --- Boss ---
@@ -252,6 +337,7 @@ public final class ReefArena {
                 return false;
             }
             light(level, e.getKey(), true);
+            pocket(level, site(level, e.getKey(), true), e.getKey(), false);
             return true;
         });
         // during a rebuild, the arena no longer has a floor: a Hermit would fall through, and its death would count as
@@ -321,10 +407,16 @@ public final class ReefArena {
         level.getEntitiesOfClass(team.useless.therift.dimension.entity.ReefShell.class, new AABB(center, center).inflate(radius(deep) + 2, 20, radius(deep) + 2))
                 .forEach(net.minecraft.world.entity.Entity::discard);
         if (deep) {
-            for (int[] b : ReefDungeon.BELLS) {
-                final BlockPos pos = site.toWorld(b[0], ReefDungeon.CY + 4, b[1]);
-                SILENT.remove(pos);
-                light(level, pos, true);
+            final BlockState first = level.getBlockState(site.toWorld(ReefDungeon.OLD_BELLS[0][0], ReefDungeon.CY + 4, ReefDungeon.OLD_BELLS[0][1]));
+            if (first.is(ReefDungeonContent.BELL.get())) {
+                OLD.add(site);
+            } else {
+                OLD.remove(site);
+            }
+            hush(level, site, false);
+            final List<Integer> broken = BROKEN.remove(site);
+            if (broken != null) {
+                broken.forEach(i -> ReefWorks.gate(level, site, ReefDungeon.PIER + i));
             }
         } else {
             ReefTide.reset(level, site);
@@ -491,9 +583,19 @@ public final class ReefArena {
         }
         final int r = (int) radius(true), cx = 0, cz = 0, y = ReefDungeon.CY + k;
         final ReefPlan plan = ReefDungeon.plan(site);
+        DEPTH.put(site, fill ? k : k - 1);
+        final Set<BlockPos> fallen = new HashSet<>(); // where a column no longer stands, the water goes too
+        for (int i : BROKEN.getOrDefault(site, List.of())) {
+            fallen.addAll(plan.gate(ReefDungeon.PIER + i));
+        }
+        final int[][] full = java.util.Arrays.stream(places(site)).filter(b -> ready(level, site.toWorld(b[0], ReefDungeon.CY + 4, b[1]))).toArray(int[][]::new);
         for (int x = -r; x <= r; x++) {
             for (int z = -r; z <= r; z++) {
-                if (Math.hypot(x, z) >= r + 0.5 || plan.code(cx + x, y, cz + z) != ReefPlan.AIR && !plan.dynamic.contains(new BlockPos(cx + x, y, cz + z))) {
+                if (Math.hypot(x, z) >= r + 0.5 || plan.code(cx + x, y, cz + z) != ReefPlan.AIR && !plan.dynamic.contains(new BlockPos(cx + x, y, cz + z))
+                        && !fallen.contains(new BlockPos(cx + x, y, cz + z))) {
+                    continue;
+                }
+                if (fill && ReefDungeon.isPocket(x, y, z, full)) {
                     continue;
                 }
                 ReefWorks.soak(level, site.toWorld(cx + x, y, cz + z), fill);
@@ -595,9 +697,113 @@ public final class ReefArena {
         }
     }
 
+    private static boolean ready(ServerLevel level, BlockPos pos) {
+        final BlockState state = level.getBlockState(pos);
+        return state.is(ReefDungeonContent.BELL.get()) && state.getValue(ReefDungeonContent.BellBlock.READY);
+    }
+
+    /** Layers of water in the cisterns; air already breathed under each bell, in ticks; what one bell holds, and the same per extra player. */
+    private static final java.util.Map<ReefSite, Integer> DEPTH = new java.util.HashMap<>();
+    private static final java.util.Map<BlockPos, Integer> USED = new java.util.HashMap<>();
+    private static final int AIR = 120, MORE_AIR = 60, LAST_AIR = 45;
+    /** Fighters in the flooded cisterns, four at most: each one brings the air back sooner. */
+    private static final java.util.Map<ReefSite, Integer> CROWD = new java.util.HashMap<>();
+    private static final int SOONER = 45;
+
+    /** The bell at {@code pos} goes silent and its air escapes; one bell of the four always keeps some. */
+    private static void spend(ServerLevel level, ReefSite site, BlockPos pos) {
+        light(level, pos, false);
+        USED.remove(pos);
+        SILENT.put(pos, level.getGameTime() + BELL_TICKS - SOONER * (CROWD.getOrDefault(site, 1) - 1));
+        pocket(level, site, pos, true);
+        BlockPos oldest = null;
+        for (int[] b : places(site)) {
+            final BlockPos other = site.toWorld(b[0], ReefDungeon.CY + 4, b[1]);
+            if (ready(level, other)) {
+                return;
+            }
+            if (!other.equals(pos) && (oldest == null || SILENT.getOrDefault(other, 0L) < SILENT.getOrDefault(oldest, 0L))) {
+                oldest = other;
+            }
+        }
+        if (oldest != null) {
+            SILENT.put(oldest, level.getGameTime()); // lit again at the next tick
+        }
+    }
+
+    /** The Hermit has burst out here: the bells within {@code reach} lose their air. */
+    public static void blow(ServerLevel level, ReefSite site, Vec3 at, double reach) {
+        for (int i = 0; i < 4; i++) {
+            final int[] b = places(site)[i];
+            final BlockPos pos = site.toWorld(b[0], ReefDungeon.CY + 4, b[1]);
+            final Vec3 bell = bell(site, i);
+            if (ready(level, pos) && Math.hypot(bell.x - at.x, bell.z - at.z) < reach) {
+                spend(level, site, pos);
+            }
+        }
+    }
+
+    /** Fills the pocket of this bell with water, or gives it its air back. */
+    private static void pocket(ServerLevel level, @Nullable ReefSite site, BlockPos bell, boolean fill) {
+        final int depth = site == null ? 0 : DEPTH.getOrDefault(site, 0);
+        if (depth < 5) {
+            return;
+        }
+        final BlockPos p = site.toLocal(bell);
+        final int[][] one = {{p.getX(), p.getZ()}};
+        final ReefPlan plan = ReefDungeon.plan(site);
+        for (int y = 1; y <= Math.min(7, depth - 4); y++) {
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    final BlockPos at = p.offset(x, y, z);
+                    if (ReefDungeon.isPocket(at.getX(), at.getY(), at.getZ(), one) && plan.code(at.getX(), at.getY(), at.getZ()) == ReefPlan.AIR) {
+                        ReefWorks.soak(level, site.toWorld(at), fill);
+                    }
+                }
+            }
+        }
+        ReefWorks.settle(level, site, p.offset(-3, -1, -3), p.offset(3, 8, 3));
+        final Vec3 mouth = Vec3.atCenterOf(bell);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, mouth.x, mouth.y, mouth.z, fill ? 160 : 40, 2.2, 0.6, 2.2, 0.2);
+        ReefWorks.play(level, bell, net.minecraft.sounds.SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 3f, fill ? 0.6f : 1.3f);
+    }
+
+    /** Flooded cistern: the air under each bell is used up by those who breathe it. Bubbles stream from the ones that still have some, and it boils before the end. */
+    public static void breathe(ServerLevel level, ReefSite site, int crowd) {
+        final long now = level.getGameTime();
+        CROWD.put(site, Math.clamp(crowd, 1, 4));
+        final int most = AIR + MORE_AIR * (Math.min(crowd, 4) - 1);
+        for (int[] b : places(site)) {
+            final BlockPos pos = site.toWorld(b[0], ReefDungeon.CY + 4, b[1]);
+            if (!ready(level, pos)) {
+                continue;
+            }
+            final int[][] one = {b};
+            int heads = 0;
+            for (ServerPlayer p : level.players()) {
+                if (!p.isCreative() && !p.isSpectator() && p.isAlive() && p.blockPosition().closerThan(pos, 6)) {
+                    final BlockPos eye = site.toLocal(BlockPos.containing(p.getEyePosition()));
+                    heads += ReefDungeon.isPocket(eye.getX(), eye.getY(), eye.getZ(), one) ? 1 : 0;
+                }
+            }
+            final int used = USED.merge(pos, heads, Integer::sum);
+            if (used >= most) {
+                spend(level, site, pos);
+                continue;
+            }
+            final boolean last = heads > 0 && used > most - LAST_AIR;
+            if (last && now % 5 == 0) {
+                ReefWorks.play(level, pos, net.minecraft.sounds.SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, 2f, 1.6f);
+            }
+            if (now % (last ? 2 : 8) == 0) {
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() + 0.5, last ? 24 : 5, 2.4, 0.8, 2.4, 0.05);
+            }
+        }
+    }
+
     static void ring(ServerLevel level, ReefSite site, BlockPos p, ServerPlayer player) {
         for (int i = 0; i < 4; i++) {
-            if (p.getX() != ReefDungeon.BELLS[i][0] || p.getZ() != ReefDungeon.BELLS[i][1]) {
+            if (p.getX() != places(site)[i][0] || p.getZ() != places(site)[i][1]) {
                 continue;
             }
             final BlockPos pos = site.toWorld(p);
@@ -605,8 +811,7 @@ public final class ReefArena {
                 ReefWorks.play(level, pos, SoundContent.PUZZLE_WRONG.get(), 0.8f, 0.7f);
                 return;
             }
-            light(level, pos, false);
-            SILENT.put(pos, level.getGameTime() + BELL_TICKS);
+            spend(level, site, pos);
             ReefWorks.play(level, pos, SoundContent.TIDE_BELL.get(), 5f, 0.7f);
             final Vec3 at = bell(site, i);
             for (int k = 0; k < 40; k++) {
