@@ -51,14 +51,14 @@ final class SceneCommands {
                 done = "It will play at your next jump, seated aboard a ship";
             }
             case ARRIVAL -> {
-                final Vec3 at = Vec3.atBottomCenterOf(RiftTravel.landingCenter(rift));
+                final Vec3 at = landing(rift);
                 player.stopRiding();
                 player.teleportTo(rift, at.x, at.y, at.z, -90, 0);
                 Cinematic.later(rift, 40, () -> ArrivalScene.play(player, ScenePayload.Entry.FADE, 0));
                 done = "First arrival";
             }
             case WELCOME -> {
-                final Vec3 at = Vec3.atBottomCenterOf(RiftTravel.landingCenter(rift));
+                final Vec3 at = landing(rift);
                 player.stopRiding();
                 player.teleportTo(rift, at.x, at.y, at.z, -90, 0);
                 Cinematic.later(rift, 40, () -> team.useless.therift.dimension.ritual.WelcomeScene.play(player, ScenePayload.Entry.FADE, 0));
@@ -89,5 +89,10 @@ final class SceneCommands {
         }
         source.sendSuccess(() -> Component.literal(done), true);
         return 1;
+    }
+
+    /** Beside the exact middle of the landing area, where the marker of the island leaves a hole of one block. */
+    private static Vec3 landing(ServerLevel rift) {
+        return Vec3.atBottomCenterOf(RiftTravel.landingCenter(rift).offset(3, 1, 0));
     }
 }

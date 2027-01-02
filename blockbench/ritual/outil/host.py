@@ -86,46 +86,64 @@ def model():
         hand(m,h,s,k)
     for b in m.bones: b["pivot"]=[float(v) for v in b["pivot"]]
     return m
-LENGTH=31
+LENGTH=37
+# it first throws its guest out of the rift; everything that follows waits for this
+AFTER=5.6
 def smooth(rows,t):
     """Eased passage from one line to the next: (time, values)."""
     for a,b in zip(rows,rows[1:]):
         if t<=b[0]:
             f=max(0,(t-a[0])/(b[0]-a[0])); f=f*f*(3-2*f); return tuple(x+(y-x)*f for x,y in zip(a[1],b[1]))
     return rows[-1][1]
+# the throw, right hand: along a curve from the first line to the last, as fast as possible half way, when the fingers open (RELEASE of client/HostVoice)
+SWING=(5.85,6.55,(20,52,-74))
+def pose(s,t):
+    a,b,via=SWING
+    if s=="right" and a<t<b:
+        f=(t-a)/(b-a); f=f*f*(3-2*f); A,B=smooth(ARMS[s],a),smooth(ARMS[s],b)
+        return tuple((1-f)**2*p+2*f*(1-f)*c+f*f*q for p,c,q in zip(A,via,B))+tuple(p+(q-p)*f for p,q in zip(A[3:],B[3:]))
+    return smooth(ARMS[s],t)
 # hands: wrist, rotation of the palm, elbow side, curl of the fingers; x and the y, z rotations are mirrored for the right one
 IN=(14,-4,26, 10,0,0, .6,-1,0, 75)
 ARMS={"left":[(0,IN),(3.5,IN),(4,(26,16,-22, 40,-10,-30, 1,-.3,-.4, 5)),(4.35,(44,15,-9, 10,-96,-20, .5,-1,-.6, 62)),(9,(44,14,-9, 10,-96,-20, .5,-1,-.6, 66)),(16,(45,18,-9, 10,-96,-24, .5,-1,-.6, 58)),
-              (25.6,(44,14,-9, 10,-96,-20, .5,-1,-.6, 64)),(27.6,(40,12,-10, 10,-90,-20, .5,-1,-.6, 40)),(28.5,(20,2,14, 10,-20,0, .6,-1,0, 70)),(29,IN)],
+              (27.7,(44,14,-9, 10,-96,-20, .5,-1,-.6, 64)),(28.2,(45,17,-7, 10,-80,-20, .5,-1,-.6, 30)),(28.8,(38,14,18, 10,-40,0, .6,-1,0, 50)),(29.3,IN)],
       "right":[(0,IN),(4.2,IN),(4.7,(24,-2,-22, 40,-10,-30, 1,-.3,-.4, 5)),(5.05,(43,-12,-9, 4,-96,6, .5,-1,-.5, 62)),(9,(43,-13,-9, 4,-96,6, .5,-1,-.5, 66)),(21.2,(43,-12,-9, 4,-96,6, .5,-1,-.5, 60)),
                # it lets go and holds its hand out, palm up, like the altar
-               (22.4,(30,-22,-30, -10,-40,150, .8,-.8,0, 50)),(23.8,(14,-34,-52, -12,-4,180, .9,-.7,0, 12)),(25.6,(13,-33,-54, -14,-4,180, .9,-.7,0, 6)),(26.6,(14,-28,-44, -10,-6,180, .9,-.7,0, 60)),(28,(14,-10,14, 0,0,120, .6,-1,0, 75)),(28.8,IN)]}
+               (22.4,(43,-32,-30, -10,-40,150, .8,-.8,0, 50)),(23.8,(33,-45,-46, -12,-4,180, .9,-.7,0, 12)),(25.6,(32,-44,-48, -14,-4,180, .9,-.7,0, 6)),
+               # both hands leave by the outside, never across the face
+               (26.5,(35,-46,-38, -10,-6,180, .9,-.7,0, 55)),(27.6,(38,-50,-4, -6,-6,170, .9,-.7,0, 70)),(28.5,(30,-46,30, 0,0,150, .8,-1,0, 75)),(29.3,IN)]}
+ARMS={s:[(0,IN)]+[(t+AFTER,v) for t,v in rows[1:]] for s,rows in ARMS.items()}
+# the guest stands in the fist, thumb up: carried out, shown, then thrown over the edge
+ARMS["right"][1:1]=[(3.3,(14,-4,26, 0,10,-90, .6,-1,0, 70)),(4.2,(22,6,-30, 0,22,-90, .7,-1,0, 70)),(4.9,(20,12,-34, 0,34,-90, .7,-1,0, 66)),(5.3,(20,13,-33, 0,38,-90, .7,-1,0, 72)),
+                    (5.85,(25,32,-4, 0,98,-90, 1,-.5,0, 74)),(6.55,(13,-12,-52, 0,-52,-90, .9,-.7,0, 8)),(7,(15,-14,-44, 0,-40,-90, .9,-.7,0, 20)),(7.8,IN)]
+CURL=[(6.08,74),(6.22,2)]  # in the middle of the swing
 def clips():
     out={}
     def key(b,ch,t,v): out.setdefault(b,{}).setdefault(ch,[]).append((t,tuple(float(x) for x in v)))
     for s,k in SIDE.items():
-        last=[None]*3; times=sorted({round(i*.5,2) for i in range(int(LENGTH*2)+1)}|{t for t,_ in ARMS[s]}|{round(3.5+.125*i,3) for i in range(14)}|{round(21+.25*i,2) for i in range(33)})
+        last=[None]*3; times=sorted({round(i*.5,2) for i in range(int(LENGTH*2)+1)}|{t for t,_ in ARMS[s]}|{round(3.5+.125*i,3) for i in range(14)}|{round(21+AFTER+.25*i,2) for i in range(33)}|({round(3.3+.1*i,2) for i in range(26)}|{round(SWING[0]+.05*i,3) for i in range(15)} if s=="right" else set()))
         for t in times:
-            v=smooth(ARMS[s],t); w=(k*v[0],v[1]+.5*math.sin(t*1.3),v[2])
+            v=pose(s,t); w=(k*v[0],v[1]+.5*math.sin(t*1.3),v[2])
             # the elbow line and the palm are given for the left arm
             ang=arm(s,w,(v[3],k*v[4],k*v[5]),(k*v[6],v[7],v[8]))
             for i,(b,a) in enumerate(zip(("arm_","forearm_","hand_"),ang)):
                 if last[i] is not None: a=min(((a+np.array(q)*360) for q in((0,0,0),(0,0,1),(0,0,-1),(1,0,0),(-1,0,0),(1,0,1),(-1,0,-1),(1,0,-1),(-1,0,1))),key=lambda c:np.abs(c-last[i]).sum())
                 last[i]=a; key(b+s,"rotation",t,a)
-        for t,v in ARMS[s]:
+        for t,c in sorted([(t,v[9]) for t,v in ARMS[s]]+(CURL if s=="right" else [])):
             for j in range(4):
                 lag=.07*j
-                for suffix,g in(("",.75),("b",1),("c",.8)): key(f"finger_{s}_{j+1}{suffix}","rotation",t+lag,(-v[9]*g,0,0))
-            key(f"thumb_{s}","rotation",t,(-v[9]*.5,0,0)); key(f"thumb_{s}b","rotation",t,(-v[9]*.6,0,0))
-    for t,z,y in((0,46,0),(4.8,46,0),(6.6,2,0),(7.4,0,0),(12,-2,1),(15.6,-9,-3),(18,-9,-4),(21,-5,-2),(24.5,-10,-5),(26.4,-6,-2),(28.4,46,0),(31,46,0)): key("face","position",t,(0,y,z))
-    for t,x,y,z in((0,0,0,0),(7,0,0,0),(10,-5,4,3),(14,-9,-3,-4),(18,-12,0,5),(22,-9,0,-3),(25.5,-13,0,2),(28,0,0,0)): key("face","rotation",t,(x,y,z))
+                for suffix,g in(("",.75),("b",1),("c",.8)): key(f"finger_{s}_{j+1}{suffix}","rotation",t+(0 if t<7.5 else lag),(-c*g,0,0))
+            key(f"thumb_{s}","rotation",t,(-c*.5,0,0)); key(f"thumb_{s}b","rotation",t,(-c*.6,0,0))
+    def late(*rows): return [(r[0]+AFTER if r[0] else 0,)+r[1:] for r in rows]
+    for t,z,y in late((0,46,0),(4.8,46,0),(6.6,2,0),(7.4,0,0),(12,-2,1),(15.6,-9,-3),(18,-9,-4),(21,-5,-2),(24.5,-10,-5),(26.4,-6,-2),(28.4,46,0),(31,46,0)): key("face","position",t,(0,y,z))
+    for t,x,y,z in late((0,0,0,0),(7,0,0,0),(10,-5,4,3),(14,-9,-3,-4),(18,-12,0,5),(22,-9,0,-3),(25.5,-13,0,2),(28,0,0,0)): key("face","rotation",t,(x,y,z))
     # closed, a slit, wide open; it narrows to look closer; blinks
-    for t,o in((0,0),(6.9,0),(7.3,.12),(7.9,.12),(8.3,1.1),(8.8,1),(13.6,1),(13.72,.05),(13.86,1),(14.6,.55),(16.8,.5),(17.6,1.05),(22.6,1),(22.72,.05),(22.86,1),(26.2,.9),(26.9,.25),(27.6,0),(31,0)):
+    for t,o in late((0,0),(6.9,0),(7.3,.12),(7.9,.12),(8.3,1.1),(8.8,1),(13.6,1),(13.72,.05),(13.86,1),(14.6,.55),(16.8,.5),(17.6,1.05),(22.6,1),(22.72,.05),(22.86,1),(26.2,.9),(26.9,.25),(27.6,0),(31,0)):
         for b,s,k in(("lid_up",1,.66),("lid_down",-1,.6)): key(b,"scale",t,(1,1-k*o,1)); key(b,"position",t,(0,s*2.2*o,1.2*o))
     # the gaze: searches, finds; (x, y) in pixels
-    for t,x,y in((0,0,0),(8.2,0,2),(8.9,-6,3),(9.5,-6,3),(9.9,6,1),(10.5,6,1),(10.9,0,-5),(16,0,-5),(20,1,-5),(23.5,-2,-5),(27,0,-4)): key("iris","position",t,(x,y,0))
+    for t,x,y in late((0,0,0),(8.2,0,2),(8.9,-6,3),(9.5,-6,3),(9.9,6,1),(10.5,6,1),(10.9,0,-5),(16,0,-5),(20,1,-5),(23.5,-2,-5),(27,0,-4)): key("iris","position",t,(x,y,0))
     for k in range(7):
-        for t in range(0,31,2): key(f"thorn_{k+1}","rotation",t,(3*math.sin(t*.9+k),0,2*math.sin(t*.7+k*1.7)))
+        for t in range(0,LENGTH+1,2): key(f"thorn_{k+1}","rotation",t,(3*math.sin(t*.9+k),0,2*math.sin(t*.7+k*1.7)))
     return {"welcome":(LENGTH,False,out)}
 if __name__=="__main__":
     save(model(),Path(__file__).resolve().parents[1]/"rift_host.bbmodel",clips()); print("ok")

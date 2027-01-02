@@ -4,7 +4,7 @@ All notable changes to The Rift. Minecraft 1.21.1, NeoForge.
 
 ## Unreleased
 
-- **A ritual to force your way into The Rift**, once the Ender Dragon is beaten. How is for you to find out. The Rift Creature comes to take those who perform it, drags them into its world and greets them itself.
+- **A ritual to force your way into The Rift**, once the Ender Dragon is beaten. How is for you to find out. The Rift Creature comes to take those who perform it, drags them into its world, throws them to the ground there and greets them itself.
   Found only in chunks never explored before (server and players need the same jar).
 - Natural rifts, which opened in front of players and pulled them in, are gone, with their `naturalRifts` settings. They were off by default.
 - Creative inventory: the crowded "The Rift" tab is split into eight (machines and benches, equipment, materials and food, nature, building, furniture and decoration, temple and dungeons, creatures), next to Navigation.

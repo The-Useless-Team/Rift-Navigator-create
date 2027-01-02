@@ -150,10 +150,20 @@ final class ClipMesh {
 
     /** @param wall coordinates of a wall, or null: only what is in front of it is drawn (north side), as if the rest had not come out of it yet */
     PoseStack.Pose[] draw(PoseStack pose, MultiBufferSource buffers, int light, float shine, @Nullable Matrix4f wall, Play... plays) {
+        final Matrix4f inside = wall == null ? null : wall.invert(new Matrix4f());
+        final PoseStack.Pose[] poses = poses(pose, plays);
+        quads(poses, buffers.getBuffer(body), 1, light, 0, false, inside);
+        if (shine > 0.01f) {
+            quads(poses, buffers.getBuffer(glow), shine, LightTexture.FULL_BRIGHT, 0.002f, true, inside);
+        }
+        return poses;
+    }
+
+    /** Coordinates of each bone, for {@link #bone}, without drawing. */
+    PoseStack.Pose[] poses(PoseStack pose, Play... plays) {
         if (bones == null) {
             load();
         }
-        final Matrix4f inside = wall == null ? null : wall.invert(new Matrix4f());
         final PoseStack.Pose[] poses = new PoseStack.Pose[bones.size()];
         final Vector3f move = new Vector3f(), turn = new Vector3f(), size = new Vector3f(), v = new Vector3f();
         for (int i = 0; i < poses.length; i++) {
@@ -182,10 +192,6 @@ final class ClipMesh {
             pose.translate(-bone.pivot.x / 16, -bone.pivot.y / 16, -bone.pivot.z / 16);
             poses[i] = pose.last().copy();
             pose.popPose();
-        }
-        quads(poses, buffers.getBuffer(body), 1, light, 0, false, inside);
-        if (shine > 0.01f) {
-            quads(poses, buffers.getBuffer(glow), shine, LightTexture.FULL_BRIGHT, 0.002f, true, inside);
         }
         return poses;
     }

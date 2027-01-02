@@ -25,7 +25,7 @@ import team.useless.therift.dimension.rift.RiftVoice;
 public final class RiftHostEntity extends Entity implements RiftView {
     public static final float WIDTH = 26, HEIGHT = 42;
     /** Opening and closing of the rift, in seconds of the scene. */
-    private static final float OPENS = 0.6f, OPEN = 3.6f, CLOSES = 28.9f, CLOSED = 30.6f;
+    private static final float OPENS = 0.6f, OPEN = 3.6f, CLOSES = 34.5f, CLOSED = 36.2f;
     /** From the entity to the middle of the rift, along its back. */
     public static final double AWAY = 44;
     /**

@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +29,8 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import team.useless.therift.TheRift;
 import team.useless.therift.dimension.ritual.BeckoningAltarBlockEntity;
 import team.useless.therift.dimension.ritual.BeckoningAltarBlockEntity.Stage;
@@ -44,6 +47,15 @@ public final class RitualClient {
     /** The hand of the ritual is smaller, to fit a player; its hollow, in the model (pixels). */
     private static final float GRASPING = 1.9f;
     private static final Vec3 HOLLOW = new Vec3(6.2, 0, -131);
+
+    /** Middle of whoever the Creature holds, from its wrist (blocks of the model): half out of the fist, on the side of the thumb. */
+    private static final Vector3f FIST = new Vector3f(10.5f, -5, -13).div(16);
+    /** Height of the middle of a body lying down. */
+    private static final float LYING = 0.25f;
+    /** Time spent on the ground before getting up (seconds). */
+    private static final float LIES = 0.5f;
+    /** The guest is being drawn by the Creature, not by the game. */
+    private static boolean showing;
 
     /** Rifts whose hand is after somebody. */
     private static final Set<RitualRiftEntity> HUNTING = Collections.newSetFromMap(new WeakHashMap<>());
@@ -155,9 +167,63 @@ public final class RitualClient {
             pose.mulPose(Axis.YP.rotationDegrees(180 - host.getYRot()));
             pose.scale(GIANT, GIANT, GIANT);
             CREATURE.draw(pose, buffers, LightTexture.pack(10, 13), 1, pose.last().pose(), new ClipMesh.Play("welcome", time));
+            final PoseStack.Pose fist = time < HostVoice.UP ? CREATURE.bone(CREATURE.poses(pose, new ClipMesh.Play("welcome", Math.min(time, HostVoice.RELEASE))), "hand_right") : null;
+            final boolean out = fist != null && pose.last().pose().invert(new Matrix4f()).transformPosition(fist.pose().transformPosition(new Vector3f(FIST))).z < 0;
             pose.popPose();
+            if (out) {
+                // back to the host itself: their landing place is right under it
+                pose.pushPose();
+                pose.translate(-offset.x, -offset.y, -offset.z);
+                guest(host, time, partial, fist, pose, buffers);
+                pose.popPose();
+            }
             pose.popPose();
         }
+    }
+
+    /** The guest in the fist of the Creature, then in the air, then on the ground: on the server they are standing there from the start. */
+    private static void guest(RiftHostEntity host, float time, float partial, PoseStack.Pose fist, PoseStack pose, MultiBufferSource buffers) {
+        final Player player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        final float half = player.getBbHeight() / 2;
+        final Matrix4f here = pose.last().pose();
+        final Vector3f held = here.invert(new Matrix4f()).transformPosition(fist.pose().transformPosition(new Vector3f(FIST)));
+        // head on the side of the thumb, looking where the fingers point
+        final Quaternionf turn = fist.pose().getUnnormalizedRotation(new Quaternionf()).rotateZ(-Mth.HALF_PI).rotateY(Mth.PI);
+        final Vector3f at = new Vector3f(held);
+        final Vector3f feet = player.getPosition(partial).subtract(host.getPosition(partial)).toVector3f();
+        final Quaternionf standing = new Quaternionf().rotateY(-player.yBodyRot * Mth.DEG_TO_RAD);
+        if (time >= HostVoice.LANDS) {
+            // flat on their back, a small bounce, then up
+            final float since = time - HostVoice.LANDS, rise = (float) Mth.smoothstep(Mth.clamp((since - LIES) / (HostVoice.UP - HostVoice.LANDS - LIES), 0, 1));
+            final float bounce = since < 0.3f ? 0.35f * Mth.sin(since / 0.3f * Mth.PI) : 0;
+            at.set(feet).add(0, Mth.lerp(rise, LYING, half) + bounce, 0);
+            turn.set(tumble(host, Mth.HALF_PI * (1 - rise))).mul(standing);
+        } else if (time > HostVoice.RELEASE) {
+            final float f = (time - HostVoice.RELEASE) / (HostVoice.LANDS - HostVoice.RELEASE);
+            at.set(Mth.lerp(f, held.x, feet.x), Mth.lerp(f * f, held.y, feet.y + LYING), Mth.lerp(f, held.z, feet.z));
+            turn.slerp(standing, Math.min(1, f * 1.5f));
+            turn.premul(tumble(host, f * 2.5f * Mth.PI));
+        }
+        final EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        pose.pushPose();
+        pose.translate(at.x, at.y, at.z);
+        pose.mulPose(turn);
+        pose.mulPose(Axis.YP.rotationDegrees(player.yBodyRot));
+        pose.translate(0, -half, 0);
+        showing = true;
+        // straight to their renderer: no shadow in mid-air
+        dispatcher.getRenderer(player).render(player, 0, partial, pose, buffers, dispatcher.getPackedLightCoords(player, partial));
+        showing = false;
+        pose.popPose();
+    }
+
+    /** Head first away from the rift. */
+    private static Quaternionf tumble(RiftHostEntity host, float angle) {
+        final Vec3 away = host.normal();
+        return new Quaternionf().rotateAxis(angle, (float) away.z, 0, (float) -away.x);
     }
 
     private static Vec3 body(Entity victim, float partial) {
@@ -208,6 +274,10 @@ public final class RitualClient {
         @SubscribeEvent
         public static void onRender(RenderPlayerEvent.Pre event) {
             final Player player = event.getEntity();
+            if (player == Minecraft.getInstance().player && !showing && HostVoice.carries()) {
+                event.setCanceled(true);
+                return;
+            }
             for (RitualRiftEntity rift : HUNTING) {
                 final float age = rift.age(event.getPartialTick());
                 if (rift.isRemoved() || rift.victim() != player || !RitualRiftEntity.holds(age)) {
