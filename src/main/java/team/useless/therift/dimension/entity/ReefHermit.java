@@ -5,6 +5,7 @@ import team.useless.therift.dimension.content.ItemContent;
 import team.useless.therift.dimension.content.SoundContent;
 import team.useless.therift.dimension.reef.ReefArena;
 import team.useless.therift.dimension.reef.ReefSite;
+import team.useless.therift.dimension.reef.ReefTide;
 import team.useless.therift.dimension.rift.BiomeGaze;
 import team.useless.therift.dimension.rift.RiftVoice;
 import team.useless.therift.dimension.world.GiantIslands;
@@ -26,24 +27,43 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Lagoon Hermit, first boss of the reef dungeon. Its shell stops almost everything.
- * <p> Phase 1: its large claw, when it misses, stays planted in the ground for 5 s. At 65%, the flood: four valves to close before
- * time runs out, otherwise it regains 8% of its health and it starts again. Phase 3: it rolls; only the arena wall stuns it, the
- * bases give shelter. Below 35%, the shell shatters: it runs to put on one of the three left, which can be broken before it gets
+ * <p> Phase 1: its large claw, when it misses, stays planted in the ground for 5 s. At 65%, the great tide (the team, 2 January 2027): it tears cogwheels off
+ * the water gates and the water comes back twelve blocks high; they must be put back before time runs out, under its geysers and jets that knock them out of the players' hands, otherwise it regains 8% of its health and it starts
+ * again. Phase 3: it rolls and bounces off the walls towards the players; only the cracked walls under the mouths stun it, the bases give shelter. Below 35%, the shell shatters: it runs to put on one of the three left, which can be broken before it gets
  * there.
+ * <p> What follows the number of players, four at most: health, wheels torn off and time to put them back, geysers, jets, bounces, length of the stun, crabs.
  */
 public final class ReefHermit extends HermitBoss {
     private static final float[] ENDS = {0.65f, 0.65f, 0.35f};
-    private static final int VALVES = 4, TURNS = 4, FLOOD_TICKS = 1500, FLOOD_LESS = 100, FLOOD_LEAST = 1200, DEPTH = 5;
+    private static final int FLOOD_TICKS = 1600, FLOOD_LEAST = 1300, DEPTH = 12, LAYER_TICKS = 50;
+    /** Wheels torn off for a lone player; one more per extra player. */
+    private static final int TORN = 4;
+    /** During the tide it spits jets through the water: warning, then length of the jet, and half-width. */
+    private static final int SPIT_WARN = 32, SPIT_TICKS = 10;
+    private static final double SPIT = 2;
+    /** Warning before the ball leaves again. */
+    private static final int BOUNCE_TICKS = 28;
     private static final float HEAL = 0.08f, SHELL = 0.15f, BARE = 0.6f;
     /** Tipped over by the ebb, it goes no lower: it must roll before losing its shell. */
     private static final float BACK_LEAST = 0.5f;
     private static final double ROLL_SPEED = 0.8;
+    private static final int BLIND_TICKS = 100;
 
     /** Time of the flood, drawn like that of the Guardian's puzzles. */
     private final ServerBossEvent clock = new ServerBossEvent(Component.translatable("message.therift.flood_clock", 75), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
-    private final int[] turns = new int[VALVES];
-    private int flood, depth, calm, nextCrabs, nextRun;
+    private int flood, depth, total, calm, nextCrabs, nextRun;
+    /** Bounces left, ticks before it leaves again, and the player it aimed at last. */
+    private int bounces, hold;
+    @Nullable
+    private Player aimed;
     private boolean struck;
+    /** Jets of the tide under way: start and end, on the floor; they start with the next one. */
+    private final List<Vec3[]> spits = new java.util.ArrayList<>();
+    private int spit;
+    /** For how long the base between it and its prey has kept it from attacking. */
+    private int blind;
+    @Nullable
+    private Player prey;
     @Nullable
     private Action last;
 
@@ -64,7 +84,7 @@ public final class ReefHermit extends HermitBoss {
     @Override
     protected float opening() {
         return switch (action()) {
-            case SLEEP, WAKE, ROAR, RETURN, FLOOD, DRESS -> 0;
+            case SLEEP, WAKE, ROAR, RETURN, TEAR, FLOOD, DRESS -> 0;
             case STUCK, STUNNED -> 1;
             case BACK -> 1.25f;
             default -> bare() ? BARE : SHELL;
@@ -94,7 +114,8 @@ public final class ReefHermit extends HermitBoss {
                 }
             }
             case JETS -> jets(server, target, players);
-            case ROLL -> roll(server, target);
+            case ROLL -> roll(server, target, players);
+            case TEAR -> tear(server);
             case FLOOD -> flood(server, players);
             case RUN -> run(server);
             case STUNNED, BACK, STUCK -> {
@@ -140,6 +161,17 @@ public final class ReefHermit extends HermitBoss {
             }
             return;
         }
+        if (!sees(target) && blind++ < BLIND_TICKS) {
+            // a base in between: it comes round it instead of striking stone
+            follow(target, distance);
+            return;
+        }
+        if (blind > BLIND_TICKS) {
+            blind = 0;
+            attack(Action.JETS); // round and round the same base: it cuts off the way
+            return;
+        }
+        blind = 0;
         if (distance > 12) {
             if (last != Action.JETS || random.nextInt(3) == 0) {
                 attack(Action.JETS);
@@ -164,7 +196,7 @@ public final class ReefHermit extends HermitBoss {
 
     private void follow(Player target, double distance) {
         face(target, 7);
-        if (distance > 6.5) {
+        if (distance > 6.5 || !sees(target)) {
             walk(target.position(), bare() ? 0.3 : 0.21);
         }
     }
@@ -173,9 +205,14 @@ public final class ReefHermit extends HermitBoss {
     private void advance(ServerLevel server) {
         if (stage() <= 2) {
             stage(2);
-            java.util.Arrays.fill(turns, 0);
             sound(SoundContent.HERMIT_ROAR, 4f, 0.9f);
-            atCenter(Action.FLOOD);
+            final ReefSite site = arena();
+            if (site != null && ReefTide.isBuilt(server, site)) {
+                at(ReefTide.foot(site, ReefTide.gate(site, position())), Action.TEAR);
+            } else {
+                // outside the dungeon (egg), or arena from before the water gates
+                overturn(server);
+            }
             return;
         }
         stage(4);
@@ -206,6 +243,10 @@ public final class ReefHermit extends HermitBoss {
                     act(Action.STUCK);
                     return;
                 }
+            }
+            case TEAR -> {
+                atCenter(Action.FLOOD);
+                return;
             }
             case RETURN, FLOOD -> {
                 return;
@@ -242,7 +283,7 @@ public final class ReefHermit extends HermitBoss {
         splash(server, ParticleTypes.CLOUD, at, 4.4, 26);
         splash(server, ParticleContent.RIFT_DROP.get(), at, 4.4, 60);
         for (LivingEntity victim : near(at, 4.6, 3)) {
-            struck |= hit(victim, power() * 1.45f, 1.1, 0.5, true) && victim instanceof Player;
+            struck |= sees(victim) && hit(victim, power() * 1.45f, 1.1, 0.5, true) && victim instanceof Player;
         }
     }
 
@@ -250,7 +291,7 @@ public final class ReefHermit extends HermitBoss {
         sound(SoundContent.HERMIT_CLAW, 2.5f, 1.1f);
         final Vec3 look = Vec3.directionFromRotation(0, getYRot());
         for (LivingEntity victim : near(position(), 9, 4)) {
-            if (look.dot(new Vec3(victim.getX() - getX(), 0, victim.getZ() - getZ()).normalize()) > 0.05) {
+            if (look.dot(new Vec3(victim.getX() - getX(), 0, victim.getZ() - getZ()).normalize()) > 0.05 && sees(victim)) {
                 hit(victim, power() * 1.1f, 1.6, 0.35, false);
             }
         }
@@ -273,7 +314,8 @@ public final class ReefHermit extends HermitBoss {
             sound(SoundContent.LAKE_DRAIN, 3f, 1.6f);
         }
         final Vec3 from = mouth(), look = Vec3.directionFromRotation(0, getYRot());
-        for (double d = 0; d < 70; d += 1.2) {
+        // its mouth may be beyond the base it is leaning on
+        for (double d = 0, far = clear(getX(), getZ(), Math.atan2(look.z, look.x), 0, 80) - 3; d < Math.min(70, far); d += 1.2) {
             final Vec3 at = from.add(look.scale(d));
             if (home(at.x, at.z) > radius() || !level().getBlockState(net.minecraft.core.BlockPos.containing(at)).getCollisionShape(level(), net.minecraft.core.BlockPos.containing(at)).isEmpty()) {
                 splash(server, ParticleContent.RIFT_DROP.get(), at, 1, 8);
@@ -287,24 +329,41 @@ public final class ReefHermit extends HermitBoss {
         for (LivingEntity victim : struck(players)) {
             final Vec3 off = new Vec3(victim.getX() - getX(), 0, victim.getZ() - getZ());
             final double along = off.dot(look);
-            if (along > 0 && off.subtract(look.scale(along)).length() < 1.9 && victim.getY() < home.y + 5 && victim.invulnerableTime <= 10 && seen(from, victim.position())) {
+            if (along > 0 && off.subtract(look.scale(along)).length() < 1.9 && victim.getY() < home.y + 5 && victim.invulnerableTime <= 10 && reached(position(), look, victim.position())) {
                 hit(victim, power() * 0.9f, 1.4, 0.3, false);
             }
         }
     }
 
-    /** It curls into a ball and rolls straight ahead: the wall stuns it, a base stops it without hurting it. */
-    private void roll(ServerLevel server, @Nullable Player target) {
+    /**
+     * It curls into a ball and rolls straight ahead. A cracked wall gives way and stuns it, a base stops it without hurting it; off any other wall it bounces
+     * towards a player, its new lane drawn first.
+     */
+    private void roll(ServerLevel server, @Nullable Player target, List<Player> players) {
         if (left > 125) {
             face(target, left > 132 ? 7 : 0);
             heading = Vec3.directionFromRotation(0, getYRot());
+            aimed = target;
+            hold = 0;
+            bounces = 1 + Math.min(4, crowd + 1) / 2 + (crowd > 3 ? 1 : 0);
             if (left == 168) {
                 zones(server).lane(3, 43);
                 sound(SoundContent.HERMIT_AMBIENT, 3f, 0.6f);
             }
             return;
         }
-        if (left == 125) {
+        if (hold > 0) {
+            if (--hold == 0) {
+                sound(SoundContent.HERMIT_ROAR, 2f, 1.5f);
+                left = 124;
+            } else {
+                left = 125;
+                if (hold % 4 == 0) {
+                    splash(server, ParticleTypes.CLOUD, position(), 2.5, 4);
+                }
+                return;
+            }
+        } else if (left == 125) {
             sound(SoundContent.HERMIT_ROAR, 3f, 1.3f);
         }
         final Vec3 before = position();
@@ -318,16 +377,54 @@ public final class ReefHermit extends HermitBoss {
                 hit(victim, power() * 1.4f, 1.8, 0.6, true);
             }
         }
-        final Vec3 ahead = front(3.6);
-        if (home(ahead.x, ahead.z) > radius() - 0.6) {
-            sound(SoundContent.GUARDIAN_SLAM, 4f, 0.8f);
-            splash(server, ParticleTypes.EXPLOSION, ahead.add(0, 3, 0), 2, 4);
-            act(Action.STUNNED);
-        } else if (left < 122 && horizontalCollision) {
+        final Vec3 ahead = position().add(heading.scale(3.6));
+        final boolean edge = home(ahead.x, ahead.z) > radius() - 0.6;
+        if (!edge && !(left < 122 && horizontalCollision)) {
+            return;
+        }
+        final ReefSite site = arena();
+        if (!edge && (site == null || ReefArena.covers(site, false).stream().anyMatch(c -> Math.hypot(c.x - ahead.x, c.z - ahead.z) < 5))) {
             sound(SoundContent.GUARDIAN_SLAM, 2f, 1.2f);
             act(Action.IDLE);
             rest = 24;
+            return;
         }
+        sound(SoundContent.GUARDIAN_SLAM, 4f, 0.8f);
+        splash(server, ParticleTypes.EXPLOSION, ahead.add(0, 3, 0), 2, 4);
+        final boolean cracked = site != null && ReefTide.isBuilt(server, site);
+        final int wall = cracked ? ReefTide.weak(site, ahead) : -1;
+        if (wall >= 0 || !cracked) {
+            if (wall >= 0) {
+                ReefTide.crush(server, site, wall, heading);
+            }
+            act(Action.STUNNED);
+            left = SylvanGuardian.pace(Action.STUNNED.ticks, 80, crowd);
+        } else if (bounces-- > 0 && !players.isEmpty()) {
+            bounce(server, players);
+        } else {
+            act(Action.IDLE);
+            rest = 30;
+        }
+    }
+
+    /** Towards the nearest player, another one than last time if there is a choice. */
+    private void bounce(ServerLevel server, List<Player> players) {
+        Player next = null;
+        for (Player p : players) {
+            if (next == null || next == aimed || p != aimed && p.distanceToSqr(this) < next.distanceToSqr(this)) {
+                next = p;
+            }
+        }
+        aimed = next;
+        final Vec3 off = new Vec3(next.getX() - getX(), 0, next.getZ() - getZ());
+        heading = off.length() < 0.5 ? heading.scale(-1) : off.normalize();
+        final float yaw = (float) (Mth.atan2(heading.z, heading.x) * Mth.RAD_TO_DEG) - 90;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        hold = BOUNCE_TICKS;
+        left = 125;
+        zones(server).lane(position(), position().add(heading.scale(radius() * 2)), 3, BOUNCE_TICKS);
     }
 
     private void crabs(ServerLevel server) {
@@ -350,44 +447,63 @@ public final class ReefHermit extends HermitBoss {
 
     // --- The flood ---
 
-    private int floodTicks() {
-        return Math.max(FLOOD_LEAST, FLOOD_TICKS - FLOOD_LESS * (Math.min(4, crowd) - 1));
+    /** Both claws in the gate: the wheels above burst out, here and on the other gates, the water comes. */
+    private void tear(ServerLevel server) {
+        final ReefSite site = arena();
+        if (site == null) {
+            return;
+        }
+        final int gate = ReefTide.gate(site, position());
+        final Vec3 wall = ReefTide.middle(site, gate);
+        face(wall, left > 40 ? 12 : 0);
+        if (left < 44 && left > 24 && left % 5 == 0) {
+            sound(SoundContent.PUZZLE_TURN, 3f, 0.5f);
+            server.sendParticles(ParticleTypes.CRIT, wall.x, wall.y, wall.z, 16, 1.5, 2, 1.5, 0.2);
+        }
+        if (left == 22) {
+            ReefTide.tear(server, site, TORN - 1 + Math.min(4, crowd), gate);
+            sound(SoundContent.HERMIT_ROAR, 4f, 1.1f);
+        }
     }
 
     private void flood(ServerLevel server, List<Player> players) {
         final ReefSite site = arena();
         if (site == null) {
-            // outside the dungeon (egg): no valves
             overturn(server);
             return;
         }
-        final int total = floodTicks();
         if (left == Action.FLOOD.ticks - 1) {
+            total = SylvanGuardian.pace(FLOOD_TICKS, FLOOD_LEAST, crowd);
             left = total - 1;
             flood = 0;
             depth = 0;
+            spits.clear();
+            spit = 0;
         }
         flood++;
-        if (flood % 110 == 1 && depth < DEPTH) {
+        if (flood % LAYER_TICKS == 1 && depth < DEPTH) {
             depth++;
             ReefArena.flood(server, site, false, depth, true);
-            sound(SoundContent.LAKE_DRAIN, 4f, 1.1f);
+            sound(SoundContent.LAKE_DRAIN, 3f, 1.1f);
         }
         if (flood % 4 == 0) {
-            final List<Vec3> mouths = ReefArena.mouths(site);
-            for (int i = 0; i < VALVES; i++) {
-                if (turns[i] < TURNS) {
-                    final Vec3 at = mouths.get(i).lerp(home.add(0, 7, 0), 0.06);
-                    server.sendParticles(ParticleContent.RIFT_DROP.get(), at.x, at.y, at.z, 30, 1.4, 2.5, 1.4, 0);
-                    server.sendParticles(ParticleContent.RIFT_DROP.get(), at.x, home.y + depth, at.z, 14, 1.6, 0.2, 1.6, 0.2);
-                }
+            for (Vec3 mouth : ReefArena.mouths(site)) {
+                final Vec3 at = mouth.lerp(home.add(0, 7, 0), 0.06);
+                server.sendParticles(ParticleContent.RIFT_DROP.get(), at.x, at.y, at.z, 30, 1.4, 2.5, 1.4, 0);
+                server.sendParticles(ParticleContent.RIFT_DROP.get(), at.x, home.y + depth, at.z, 14, 1.6, 0.2, 1.6, 0.2);
             }
         }
-        // its shell still blows: a geyser under a player
-        if (flood % 90 == 60) {
+        // its shell still blows: a geyser under a player, from the floor to the surface
+        spit(server, site, players);
+        final int every = SylvanGuardian.pace(75, 55, crowd);
+        if (flood % every == every - 30) {
             for (Player p : players) {
                 final Vec3 at = p.position();
                 zones(server).circle(at, 2.6, 30);
+                surface(server).circle(at, 2.6, 30);
+                for (int k = 0; k < 6; k++) { // seen by a swimmer too
+                    team.useless.therift.dimension.rift.Cinematic.later(server, 1 + k * 5, () -> bubbles(server, at));
+                }
                 team.useless.therift.dimension.rift.Cinematic.later(server, 30, () -> geyser(server, at));
             }
         }
@@ -396,11 +512,7 @@ public final class ReefHermit extends HermitBoss {
             clock.setColor(left <= 200 ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.BLUE);
             clock.setName(Component.translatable("message.therift.flood_clock", left / 20));
         }
-        boolean all = true;
-        for (int t : turns) {
-            all &= t >= TURNS;
-        }
-        if (all) {
+        if (ReefTide.isWhole(site)) {
             overturn(server);
         } else if (left <= 1) {
             // too late: it regains a little health, and the same phase starts again
@@ -412,37 +524,114 @@ public final class ReefHermit extends HermitBoss {
         }
     }
 
+    /** On the water, one layer up while it still rises. */
+    private Telegraph surface(ServerLevel server) {
+        return zones(server).raised(Math.min(DEPTH, depth + 1));
+    }
+
+    private void bubbles(ServerLevel server, Vec3 at) {
+        if (isAlive() && action() == Action.FLOOD) {
+            for (int k = 0; k <= depth; k++) {
+                server.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, at.x, home.y + k, at.z, 5, 1.1, 0.4, 1.1, 0.02);
+            }
+        }
+    }
+
     private void geyser(ServerLevel server, Vec3 at) {
         if (!isAlive() || action() != Action.FLOOD) {
             return;
         }
         server.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 1, at.z, 24, 0.8, 1.4, 0.8, 0.05);
         server.playSound(null, at.x, at.y, at.z, SoundContent.LAKE_DRAIN.get(), net.minecraft.sounds.SoundSource.HOSTILE, 1f, 1.8f);
-        for (LivingEntity victim : near(at, 2.6, 4)) {
+        for (int k = 0; k <= depth; k += 2) {
+            server.sendParticles(ParticleTypes.BUBBLE, at.x, home.y + k, at.z, 20, 0.9, 0.9, 0.9, 0.3);
+        }
+        for (LivingEntity victim : near(new Vec3(at.x, home.y, at.z), 2.6, DEPTH + 2)) {
             if (BossBlow.hurt(victim, damageSources().mobAttack(this), power() * 0.6f)) {
                 victim.setDeltaMovement(victim.getDeltaMovement().add(0, 0.6, 0));
                 victim.hurtMarked = true;
+                knock(server, victim);
             }
         }
     }
 
-    /** A valve of the arena turns one notch; false outside the flood or if it is already closed. */
-    public boolean turnValve(int i) {
-        if (action() != Action.FLOOD || turns[i] >= TURNS || !(level() instanceof ServerLevel server)) {
-            return false;
+    /**
+     * Jets through the whole depth of the water, towards whoever carries a wheel first (one, two from three players on): they must be crossed sideways, or
+     * with a base in between. A blow sends the wheel back to the floor.
+     */
+    private void spit(ServerLevel server, ReefSite site, List<Player> players) {
+        if (prey != null) {
+            face(prey, spit > SPIT_TICKS ? 9 : 0);
         }
-        if (++turns[i] == TURNS) {
-            final ReefSite site = arena();
-            if (site != null) {
-                final Vec3 at = ReefArena.valve(site, i);
-                server.playSound(null, at.x, at.y, at.z, SoundContent.PUZZLE_NOTE_3.get(), net.minecraft.sounds.SoundSource.BLOCKS, 3f, 1f);
+        if (spit == 0) {
+            // once the water is up to a player's chest, then again and again
+            final int every = SylvanGuardian.pace(130, 95, crowd);
+            if (flood < 150 || flood % every != 0 || players.isEmpty()) {
+                return;
+            }
+            final List<Player> order = new java.util.ArrayList<>(players);
+            java.util.Collections.shuffle(order, new java.util.Random(random.nextLong()));
+            order.sort(java.util.Comparator.comparing(p -> !ReefTide.carries(server, site, p)));
+            spits.clear();
+            prey = order.getFirst();
+            for (Player p : order.subList(0, Math.min(order.size(), crowd > 2 ? 2 : 1))) {
+                final Vec3 off = new Vec3(p.getX() - getX(), 0, p.getZ() - getZ());
+                final Vec3 way = off.length() < 0.5 ? Vec3.directionFromRotation(0, getYRot()) : off.normalize();
+                final Vec3 from = new Vec3(getX(), home.y, getZ());
+                double far = 4;
+                while (home(from.x + way.x * far, from.z + way.z * far) < radius()) {
+                    far++;
+                }
+                final Vec3 to = from.add(way.scale(far));
+                spits.add(new Vec3[] {from, to});
+                zones(server).lane(from, to, SPIT, SPIT_WARN);
+                surface(server).lane(from, to, SPIT, SPIT_WARN);
+            }
+            spit = SPIT_WARN + SPIT_TICKS;
+            sound(SoundContent.HERMIT_AMBIENT, 3f, 0.7f);
+            return;
+        }
+        spit--;
+        final boolean now = spit < SPIT_TICKS;
+        if (spit == SPIT_TICKS - 1) {
+            sound(SoundContent.LAKE_DRAIN, 3f, 1.6f);
+        }
+        for (Vec3[] lane : spits) {
+            final Vec3 off = lane[1].subtract(lane[0]), way = off.normalize();
+            final double length = off.length();
+            if (spit % (now ? 2 : 6) == 0) { // at every depth: a swimmer does not see the floor
+                for (double d = 3; d < length; d += 2) {
+                    final Vec3 at = lane[0].add(way.scale(d));
+                    server.sendParticles(now ? ParticleTypes.BUBBLE : ParticleTypes.BUBBLE_COLUMN_UP, at.x, home.y + depth / 2.0, at.z, now ? 12 : 5, 0.8, depth / 3.5, 0.8, now ? 0.3 : 0.02);
+                    if (now) {
+                        server.sendParticles(ParticleTypes.CLOUD, at.x, home.y + depth, at.z, 2, 0.8, 0.3, 0.8, 0.04);
+                    }
+                }
+            }
+            if (!now) {
+                continue;
+            }
+            for (LivingEntity victim : near(home, radius(), DEPTH + 4)) {
+                final Vec3 to = new Vec3(victim.getX() - lane[0].x, 0, victim.getZ() - lane[0].z);
+                final double along = to.dot(way);
+                if (along > 0 && along < length && to.subtract(way.scale(along)).length() < SPIT && victim.invulnerableTime <= 10
+                        && reached(lane[0], way, victim.position()) && hit(victim, power() * 0.9f, 1.2, 0.2, false)) {
+                    knock(server, victim);
+                }
             }
         }
-        return true;
+    }
+
+    private void knock(ServerLevel server, LivingEntity victim) {
+        final ReefSite site = arena();
+        if (site != null && victim instanceof Player player) {
+            ReefTide.knock(server, site, player);
+        }
     }
 
     private void drain(ServerLevel server, ReefSite site) {
         ReefArena.ebb(site, false);
+        ReefTide.mend(server, site);
         depth = 0;
         clock.removeAllPlayers();
         sound(SoundContent.LAKE_DRAIN, 4f, 0.8f);

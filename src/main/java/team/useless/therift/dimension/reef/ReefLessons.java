@@ -442,7 +442,7 @@ public final class ReefLessons {
     }
 
     /** Piece thrown from {@code from}, that falls on the floor {@code way} further. */
-    private static ReefMoves.Piece thrown(net.minecraft.world.level.block.state.BlockState state, Vec3 from, Vec3 way, double floor, net.minecraft.util.RandomSource dice) {
+    static ReefMoves.Piece thrown(net.minecraft.world.level.block.state.BlockState state, Vec3 from, Vec3 way, double floor, net.minecraft.util.RandomSource dice) {
         final double fall = from.y - floor, up = 0.5 + dice.nextDouble() * 0.8;
         final float spin = dice.nextInt(240) - 120;
         return new ReefMoves.Piece(state, u -> from.add(way.scale(u)).add(0, 4 * up * u * (1 - u) - fall * u * u, 0), u -> (float) (spin * u));

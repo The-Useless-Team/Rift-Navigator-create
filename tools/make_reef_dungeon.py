@@ -474,6 +474,7 @@ TEXTS = {
     "item.therift.rolling_urchin_spawn_egg": ("Rolling Urchin Spawn Egg",) * 2,
     "entity.therift.reef_shell": ("Empty Shell",) * 2,
     "entity.therift.rolling_boulder": ("Rolling Boulder",) * 2,
+    "entity.therift.torn_cog": ("Roue arrachée", "Torn Cogwheel"),
     "entity.therift.water_ball": ("Water Ball",) * 2,
     "item.therift.reef_hermit_spawn_egg": ("Lagoon Hermit Spawn Egg",) * 2,
     "item.therift.deep_hermit_spawn_egg": ("Hermit of the Depths Spawn Egg",) * 2,

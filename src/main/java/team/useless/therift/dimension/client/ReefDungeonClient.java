@@ -13,6 +13,7 @@ import team.useless.therift.dimension.entity.RollingBoulder;
 import team.useless.therift.dimension.entity.RollingUrchin;
 import team.useless.therift.dimension.entity.SpearFish;
 import team.useless.therift.dimension.entity.SpittingJar;
+import team.useless.therift.dimension.entity.TornCog;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.KeyframeAnimations;
@@ -30,6 +31,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -87,6 +89,7 @@ public final class ReefDungeonClient {
         event.registerEntityRenderer(ReefCreatures.ROLLING_URCHIN.get(), UrchinRenderer::new);
         event.registerEntityRenderer(ReefCreatures.REEF_SHELL.get(), ShellRenderer::new);
         event.registerEntityRenderer(ReefCreatures.ROLLING_BOULDER.get(), BoulderRenderer::new);
+        event.registerEntityRenderer(ReefCreatures.TORN_COG.get(), CogRenderer::new);
         event.registerEntityRenderer(ReefCreatures.WATER_BALL.get(), c -> new ThrownItemRenderer<>(c, 1.3f, false));
         event.registerBlockEntityRenderer(ReefDungeonContent.WHEEL_BE.get(), ReefWheelRenderer::new);
         event.registerBlockEntityRenderer(ReefDungeonContent.GEAR_BE.get(), ReefGearRenderer::new);
@@ -170,6 +173,8 @@ public final class ReefDungeonClient {
             }
             switch (action) {
                 case IDLE, RETURN -> play(id, "rest", age, 1);
+                // it stays curled up for as long as it bounces
+                case ROLL -> play(id, "roll", Math.min(since, 100), 1);
                 default -> play(id, action.name().toLowerCase(java.util.Locale.ROOT), since, 1);
             }
             if (action != Action.BACK && action != Action.RUN) {
@@ -416,6 +421,55 @@ public final class ReefDungeonClient {
         @Override
         public ResourceLocation getTextureLocation(RollingBoulder boulder) {
             return texture("reef_ball");
+        }
+    }
+
+    /** Cogwheel torn off the wall of the arena: it tumbles, lies on the floor, then floats in front of its bearer, lit by itself. */
+    private static final class CogRenderer extends EntityRenderer<TornCog> {
+        CogRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        public void render(TornCog cog, float yaw, float partial, PoseStack stack, MultiBufferSource buffers, int light) {
+            final float age = cog.tickCount + partial;
+            final net.minecraft.world.entity.player.Player bearer = cog.bearer();
+            stack.pushPose();
+            if (cog.isFlying()) {
+                stack.mulPose(Axis.YP.rotationDegrees(age * 17));
+                stack.mulPose(Axis.XP.rotationDegrees(age * 23));
+            } else if (bearer != null) {
+                // in front of the chest, whatever the pose; the entity itself is at the bearer's feet
+                final Vec3 at = bearer.getEyePosition(partial).subtract(Mth.lerp(partial, cog.xOld, cog.getX()), Mth.lerp(partial, cog.yOld, cog.getY()), Mth.lerp(partial, cog.zOld, cog.getZ()));
+                final float turn = bearer.getViewYRot(partial);
+                final Vec3 look = Vec3.directionFromRotation(0, turn);
+                stack.translate(at.x + look.x * 0.62, at.y - 0.62, at.z + look.z * 0.62);
+                stack.mulPose(Axis.YP.rotationDegrees(-turn));
+                stack.mulPose(Axis.XP.rotationDegrees(-25));
+                final float k = 0.5f / cog.size();
+                stack.scale(k, k, k);
+            } else {
+                stack.translate(0, 0.35 + cog.size() * 0.3, 0);
+                stack.mulPose(Axis.YP.rotationDegrees(-cog.getYRot()));
+                stack.mulPose(Axis.XP.rotationDegrees(68));
+                stack.mulPose(Axis.ZP.rotationDegrees(age));
+            }
+            final Minecraft minecraft = Minecraft.getInstance();
+            stack.translate(-0.5, -0.5, -0.5);
+            minecraft.getBlockRenderer().getModelRenderer().renderModel(stack.last(), buffers.getBuffer(net.minecraft.client.renderer.Sheets.cutoutBlockSheet()), null,
+                    minecraft.getModelManager().getModel(ReefGearRenderer.MODELS[cog.size()]), 1, 1, 1, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            stack.popPose();
+            super.render(cog, yaw, partial, stack, buffers, light);
+        }
+
+        @Override
+        public boolean shouldRender(TornCog cog, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+            return true;
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(TornCog cog) {
+            return net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS;
         }
     }
 

@@ -56,12 +56,14 @@ public abstract class HermitBoss extends RiftMonster {
         RETURN(200),
         /** Large claw planted in front of it; on a miss, it stays stuck. */
         CLAW(56), STUCK(100), SWEEP(42), JETS(64), ROLL(170),
-        /** Entrenched in its shell during the flood, then tipped onto its back. */
-        FLOOD(1500), BACK(160),
+        /** Entrenched in its shell during the flood, then tipped onto its back. Longer than any tide: its first tick sets the real length. */
+        FLOOD(2000), BACK(160),
         /** Without a shell, it runs to put one back on. */
         RUN(260), DRESS(30),
         /** Second Hermit. */
-        VICE(52), INK(46), SURGE(90), SWELL(110), BUBBLES(60), PEARLS(90), MAELSTROM(200);
+        VICE(52), INK(46), SURGE(90), SWELL(110), BUBBLES(60), PEARLS(90), MAELSTROM(200),
+        /** First Hermit: it tears the wheels off the water gates. */
+        TEAR(64);
 
         final int ticks;
 
@@ -69,6 +71,9 @@ public abstract class HermitBoss extends RiftMonster {
             this.ticks = ticks;
         }
     }
+
+    /** A lane wider than this on each side is that of the ball, which a base stops whole. */
+    public static final double BALL = 2.5;
 
     private static final EntityDataAccessor<Byte> ACTION = SynchedEntityData.defineId(HermitBoss.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> STAGE = SynchedEntityData.defineId(HermitBoss.class, EntityDataSerializers.BYTE);
@@ -90,6 +95,8 @@ public abstract class HermitBoss extends RiftMonster {
     protected int left, rest, crowd = 1;
     private int intro, staged, awake, locked, alone;
     private Action planned = Action.IDLE;
+    /** Where it does {@link #planned}. */
+    private Vec3 stand = Vec3.ZERO;
     /** Client: tick of the last action change, previous action. */
     private int changedAt;
 
@@ -317,8 +324,14 @@ public abstract class HermitBoss extends RiftMonster {
 
     /** Does {@code action} in the middle of the arena, after returning there. */
     protected void atCenter(Action action) {
+        at(home, action);
+    }
+
+    /** Does {@code action} at this place, after walking there. */
+    protected void at(Vec3 place, Action action) {
         planned = action;
-        if (home(getX(), getZ()) > 1.2) {
+        stand = place;
+        if (away() > 1.2) {
             act(Action.RETURN);
         } else {
             act(action);
@@ -329,16 +342,20 @@ public abstract class HermitBoss extends RiftMonster {
         return planned;
     }
 
+    private double away() {
+        return Math.hypot(getX() - stand.x, getZ() - stand.z);
+    }
+
     private void walkBack() {
-        if (home(getX(), getZ()) <= 1.2 || left <= 0) {
+        if (away() <= 1.2 || left <= 0) {
             if (left <= 0) {
-                setPos(home.x, home.y, home.z);
+                setPos(stand.x, stand.y, stand.z);
             }
             act(planned);
             return;
         }
-        walk(home, 0.34);
-        face(home, 12);
+        walk(stand, 0.34);
+        face(stand, 12);
     }
 
     private void lock(ServerLevel server, List<Player> players) {
@@ -399,26 +416,136 @@ public abstract class HermitBoss extends RiftMonster {
 
     // --- Movement: neither computed path nor swimming, it walks on the bottom, going around bases and columns ---
 
-    protected void walk(Vec3 to, double speed) {
-        Vec3 way = new Vec3(to.x - getX(), 0, to.z - getZ());
-        final double far = way.length();
-        if (far < 0.2) {
-            return;
+    /** A square its middle cannot enter: a base, a column or a great bell, widened by half its body. */
+    private record Block(double x, double z, double half) {
+        boolean holds(Vec3 at) {
+            return Math.abs(at.x - x) < half && Math.abs(at.z - z) < half;
         }
-        way = way.scale(1 / far);
-        final ReefSite site = arena();
-        if (site != null) {
-            for (Vec3 cover : ReefArena.covers(site, deep)) {
-                final Vec3 off = new Vec3(getX() - cover.x, 0, getZ() - cover.z);
-                final double gap = off.length();
-                if (gap < 7.5 && gap > 0.1 && way.dot(off) < 0 && cover.distanceToSqr(to) > 9) {
-                    // along the base, on the side it is already heading to
-                    final Vec3 side = new Vec3(-off.z, 0, off.x).scale(1 / gap);
-                    way = way.add(side.scale((side.dot(way) >= 0 ? 1 : -1) * (7.5 - gap) * 0.5)).add(off.scale((7.5 - gap) * 0.12 / gap)).normalize();
+    }
+
+    private List<Block> blocks(ReefSite site) {
+        final double body = getBbWidth() / 2 + 0.1;
+        final List<Block> all = new java.util.ArrayList<>();
+        ReefArena.covers(site, deep).forEach(c -> all.add(new Block(c.x, c.z, body + 2.5)));
+        if (deep) {
+            ReefArena.bells(site).forEach(c -> all.add(new Block(c.x, c.z, body + 4.5)));
+        }
+        return all;
+    }
+
+    /** Out of these squares by the shortest way, {@code more} blocks beyond the edge; towards the middle of the room if they touch each other. */
+    private Vec3 outOf(Vec3 at, List<Block> blocks, double more) {
+        for (Block b : blocks) {
+            if (b.holds(at)) {
+                Vec3 out = outOf(at, b, b.half + more);
+                for (int i = 0; i < 80; i++) {
+                    final Vec3 spot = out;
+                    if (blocks.stream().noneMatch(o -> o.holds(spot))) {
+                        break;
+                    }
+                    out = out.add(new Vec3(home.x - out.x, 0, home.z - out.z).normalize().scale(0.5));
+                }
+                return out;
+            }
+        }
+        return at;
+    }
+
+    private static Vec3 outOf(Vec3 at, Block cover, double half) {
+        final double x = at.x - cover.x, z = at.z - cover.z;
+        return Math.abs(x) > Math.abs(z) ? new Vec3(cover.x + (x < 0 ? -half : half), at.y, at.z) : new Vec3(at.x, at.y, cover.z + (z < 0 ? -half : half));
+    }
+
+    private static boolean free(Vec3 a, Vec3 b, List<Block> blocks) {
+        for (Block c : blocks) {
+            final double half = c.half;
+            double in = 0, out = 1;
+            for (int axis = 0; axis < 2; axis++) {
+                final double from = axis == 0 ? a.x - c.x : a.z - c.z, step = axis == 0 ? b.x - a.x : b.z - a.z;
+                if (Math.abs(step) < 1e-6) {
+                    if (Math.abs(from) >= half) {
+                        in = 2;
+                    }
+                    continue;
+                }
+                final double one = (-half - from) / step, two = (half - from) / step;
+                in = Math.max(in, Math.min(one, two));
+                out = Math.min(out, Math.max(one, two));
+            }
+            if (in < out - 1e-6) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Next point to reach: {@code to}, or the corner of a base on the shortest way round. */
+    private Vec3 next(Vec3 to, List<Block> covers) {
+        final Vec3 out = outOf(position(), covers, 0.6);
+        if (out != position()) {
+            return out; // after a roll it may touch one
+        }
+        to = outOf(to, covers, 0.2); // someone stands against a base: on their side of it
+        if (free(position(), to, covers)) {
+            return to;
+        }
+        final List<Vec3> spots = new java.util.ArrayList<>();
+        spots.add(to);
+        for (Block c : covers) {
+            final double half = c.half + 0.3;
+            for (int k = 0; k < 4; k++) {
+                final Vec3 corner = new Vec3(c.x + ((k & 1) == 0 ? -half : half), to.y, c.z + ((k & 2) == 0 ? -half : half));
+                if (home(corner.x, corner.z) < radius() - getBbWidth() / 2 - 0.5) {
+                    spots.add(corner);
                 }
             }
         }
-        wish = way.scale(Math.min(speed, far));
+        // from the goal back to it
+        final double[] cost = new double[spots.size()];
+        java.util.Arrays.fill(cost, Double.MAX_VALUE);
+        cost[0] = 0;
+        final boolean[] done = new boolean[cost.length];
+        while (true) {
+            int best = -1;
+            for (int i = 0; i < cost.length; i++) {
+                if (!done[i] && cost[i] < Double.MAX_VALUE && (best < 0 || cost[i] < cost[best])) {
+                    best = i;
+                }
+            }
+            if (best < 0) {
+                break;
+            }
+            done[best] = true;
+            for (int i = 0; i < cost.length; i++) {
+                final double more = cost[best] + spots.get(best).distanceTo(spots.get(i));
+                if (!done[i] && more < cost[i] && free(spots.get(best), spots.get(i), covers)) {
+                    cost[i] = more;
+                }
+            }
+        }
+        Vec3 way = to;
+        double least = Double.MAX_VALUE;
+        for (int i = 1; i < cost.length; i++) {
+            final double all = cost[i] == Double.MAX_VALUE ? cost[i] : cost[i] + Math.hypot(spots.get(i).x - getX(), spots.get(i).z - getZ());
+            if (all < least && Math.hypot(spots.get(i).x - getX(), spots.get(i).z - getZ()) > 0.15 && free(position(), spots.get(i), covers)) {
+                least = all;
+                way = spots.get(i);
+            }
+        }
+        return way;
+    }
+
+    /** Towards this place, around the bases in between. */
+    protected void walk(Vec3 to, double speed) {
+        final ReefSite site = arena();
+        if (site != null) {
+            to = next(new Vec3(to.x, getY(), to.z), blocks(site));
+        }
+        final Vec3 way = new Vec3(to.x - getX(), 0, to.z - getZ());
+        final double far = way.length();
+        if (far > 0.1) {
+            wish = way.scale(Math.min(speed, far) / far);
+        }
     }
 
     protected void slide(Vec3 step) {
@@ -514,6 +641,28 @@ public abstract class HermitBoss extends RiftMonster {
     /** Nothing between this point and it, at a man's height: a base or a column stops everything. */
     protected boolean seen(Vec3 from, Vec3 feet) {
         return level().clip(new ClipContext(from, feet.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+    }
+
+    /** Body to body: nothing between it and them. */
+    protected boolean sees(Entity victim) {
+        return seen(new Vec3(getX(), getY() + 1.5, getZ()), new Vec3(victim.getX(), getY() + 0.5, victim.getZ()));
+    }
+
+    /**
+     * How far a lane starting at this point runs before a base, {@code aside} blocks from its middle. Server and client read it: the red
+     * zone is exactly where the blow lands.
+     */
+    public double clear(double x, double z, double yaw, double aside, double length) {
+        final double cx = Math.cos(yaw), cz = Math.sin(yaw);
+        final Vec3 from = new Vec3(x - cz * aside, getY() + 1.5, z + cx * aside), to = from.add(cx * length, 0, cz * length);
+        final HitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        return hit.getType() == HitResult.Type.MISS ? length : hit.getLocation().distanceTo(from);
+    }
+
+    /** This spot of a lane is not behind a base. */
+    protected boolean reached(Vec3 from, Vec3 way, Vec3 at) {
+        final double x = at.x - from.x, z = at.z - from.z, along = x * way.x + z * way.z;
+        return clear(from.x, from.z, Math.atan2(way.z, way.x), z * way.x - x * way.z, along) >= along - 0.01;
     }
 
     /** Cells sheltered from a blast starting at {@code from}, as {@link ZonePayload#safe} expects them. */

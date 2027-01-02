@@ -97,6 +97,9 @@ public final class ReefCreatures {
     public static final DeferredHolder<EntityType<?>, EntityType<RollingBoulder>> ROLLING_BOULDER = TYPES.register("rolling_boulder",
             () -> EntityType.Builder.<RollingBoulder>of(RollingBoulder::new, MobCategory.MISC).sized(2.4f, 2.4f).fireImmune().noSave().noSummon()
                     .clientTrackingRange(6).updateInterval(1).build("rolling_boulder"));
+    public static final DeferredHolder<EntityType<?>, EntityType<TornCog>> TORN_COG = TYPES.register("torn_cog",
+            () -> EntityType.Builder.<TornCog>of(TornCog::new, MobCategory.MISC).sized(1.6f, 0.6f).fireImmune().noSave().noSummon()
+                    .clientTrackingRange(8).updateInterval(1).build("torn_cog"));
     public static final DeferredHolder<EntityType<?>, EntityType<WaterBall>> WATER_BALL = TYPES.register("water_ball",
             () -> EntityType.Builder.<WaterBall>of(WaterBall::new, MobCategory.MISC).sized(0.5f, 0.5f).noSave().noSummon()
                     .clientTrackingRange(6).updateInterval(5).build("water_ball"));

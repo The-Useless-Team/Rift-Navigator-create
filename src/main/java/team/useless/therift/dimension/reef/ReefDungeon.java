@@ -52,7 +52,9 @@ public final class ReefDungeon {
     /** Last water block according to the number of closed valves; ledge uncovered at each level. */
     public static final int[] WATER = {100, 85, 70, 55, FLOOR}, LEDGE = {86, 71, 56};
     /** Arena: middle, radius, floor; height of a base; highest water level during the flood (blocks above the floor). */
-    public static final int AX = 83, AZ = 83, AR = 36, AY = 26, PLINTH = 6, FLOOD = 5;
+    /** Cracked walls under the four mouths of the arena. */
+    static final String CRACK = "crack";
+    public static final int AX = 83, AZ = 83, AR = 36, AY = 26, PLINTH = 6, FLOOD = 12;
     /** Cistern, under the lake: floor, ceiling, radius. Outer staircase to the north. */
     public static final int CY = 8, CTOP = 34, CR = 40, SHAFT_Z = -54, TUNNEL = 36;
     public static final int[][] MOUTHS = {{-37, 0}, {0, -37}, {37, 4}, {4, 37}};
@@ -3414,19 +3416,22 @@ public final class ReefDungeon {
                         if (e == -1 && (Math.abs(s) < 4 || k < 1)) {
                             continue;
                         }
-                        final boolean mouth = Math.abs(s) <= 2 && k >= 4 && k <= 11 && e < 2;
+                        final boolean mouth = Math.abs(s) <= 2 && k >= 4 && k <= 7 && e < 2;
+                        // cracked wall under the mouth: the only ones that stun the rolling Hermit
+                        if (e == 0 && Math.abs(s) <= 3 && k >= 1 && (k <= 3 || Math.abs(s) == 3 && k <= 7)) {
+                            brick(); // same draw as before: the rest of the plan does not move
+                            gate(CRACK + i, x, AY + k, z, cracked);
+                            continue;
+                        }
                         plan.set(x, AY + k, z, mouth ? e == 0 ? grille : bronze : k == 14 ? mossy : k == 13 ? chiseled : Math.abs(s) >= 4 ? pillar : brick());
                     }
                 }
             }
-            final Direction inward = alongZ ? mx > 0 ? Direction.WEST : Direction.EAST : mz > 0 ? Direction.NORTH : Direction.SOUTH;
-            final BlockPos v = arenaValve(i).relative(inward.getOpposite());
-            plan.set(v.getX(), v.getY() - 1, v.getZ(), pillar);
-            valve(v.getX(), v.getY(), v.getZ(), inward);
-            plan.set(v.getX(), v.getY(), v.getZ(), pillar);
-            plan.set(v.getX(), v.getY() + 1, v.getZ(), chiseled);
         }
         bell();
+        for (int i = 0; i < 4; i++) {
+            waterGate(i);
+        }
         // arena door and grate of the fountain room
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z <= reach; z++) {
@@ -3467,10 +3472,11 @@ public final class ReefDungeon {
             }
         }
         // flood: all the cells the water will fill
+        final int all = AR + 3;
         for (int k = 1; k <= FLOOD; k++) {
-            for (int x = -AR; x <= AR; x++) {
-                for (int z = -AR; z <= AR; z++) {
-                    if (hypot(x, z) < AR + 0.5) {
+            for (int x = -all; x <= all; x++) {
+                for (int z = -all; z <= all; z++) {
+                    if (isHollow(x, k, z)) {
                         plan.dynamic.add(new BlockPos(AX + x, AY + k, AZ + z));
                     }
                 }
@@ -3478,12 +3484,68 @@ public final class ReefDungeon {
         }
     }
 
-    /** Valve of the arena next to mouth {@code i}. */
-    public static BlockPos arenaValve(int i) {
-        final int mx = MOUTHS[i][0], mz = MOUTHS[i][1];
-        final boolean alongZ = Math.abs(mx) > Math.abs(mz);
-        final int in = 6, side = 9;
-        return alongZ ? new BlockPos(AX + mx - Integer.signum(mx) * in, AY + 2, AZ + mz + side) : new BlockPos(AX + mx + side, AY + 2, AZ + mz - Integer.signum(mz) * in);
+    /**
+     * Water gate of the arena ({@link ReefTide}): the portal of a bronze mouth, whose wheels are set into the stone above the grille. {@code s}: to the right
+     * of whoever looks at it; {@code e}: 0 the face of the wall, negative towards the middle of the arena.
+     */
+    private void waterGate(int i) {
+        for (int s = -6; s <= 6; s++) {
+            for (int k = 1; k <= 19; k++) {
+                final int half = k <= 17 ? 6 : k == 18 ? 3 : 1;
+                if (Math.abs(s) > half) {
+                    continue;
+                }
+                for (int e = -2; e <= 2; e++) {
+                    final BlockPos p = ReefTide.at(i, s, k, e);
+                    final int side = Math.abs(s);
+                    final BlockState is;
+                    if (k > 15) {
+                        is = k == 16 ? chiseled : k == 17 ? side == 6 ? lamp : smooth : k == 18 ? s == 0 ? medallion : bricks : s == 0 ? lamp : smooth;
+                    } else if (side == 6) {
+                        is = k == 1 ? base : k == 15 ? capital : pillar;
+                    } else if (e == -2) {
+                        is = null;
+                    } else if (k < 8) {
+                        if (e >= 0) { // grille, cracked wall and bronze throat are already there
+                            continue;
+                        }
+                        is = side > 3 ? k == 7 ? capital : k == 1 ? base : pillar : null;
+                    } else if (e > 0) {
+                        is = bricks;
+                    } else if (k == 8) {
+                        is = trim.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, MOUTHS[i][0] * MOUTHS[i][0] > 999 ? Direction.Axis.Z : Direction.Axis.X);
+                    } else if (e == 0) {
+                        is = panel;
+                    } else {
+                        is = ReefTide.isOpen(i, s, k) ? null : side == 5 && (k == 9 || k == 15) ? lamp : noise(s + 20 * i, k, 3, 211) > 0.68 ? mossy : bricks;
+                    }
+                    if (is == null) {
+                        air(p.getX(), p.getY(), p.getZ());
+                    } else {
+                        plan.set(p.getX(), p.getY(), p.getZ(), is);
+                    }
+                }
+            }
+        }
+        for (int[] part : ReefTide.PARTS) {
+            if (part[0] == i) {
+                final BlockPos p = ReefTide.at(i, part[1], part[2], -1);
+                plan.set(p.getX(), p.getY(), p.getZ(), ReefTide.axle(part));
+                plan.dynamic.add(p);
+            }
+        }
+    }
+
+    /** Opening of a water gate that bites into the curve of the wall. */
+    private static boolean inGate(int x, int z) {
+        for (int[] m : MOUTHS) {
+            final boolean alongZ = Math.abs(m[0]) > Math.abs(m[1]);
+            final int out = alongZ ? x * Integer.signum(m[0]) : z * Integer.signum(m[1]), side = alongZ ? z - m[1] : x - m[0];
+            if (Math.abs(side) <= 5 && (out == 35 || out == 36)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Radius and height of the glass bell, counted from the top of the arena wall. */
@@ -3494,7 +3556,7 @@ public final class ReefDungeon {
 
     /** Hollow of the bell, {@code k} blocks above the floor. */
     static boolean isHollow(int x, int k, int z) {
-        return k > 7 ? inBell(x, k - 7, z) : hypot(x, z) < AR + 0.5;
+        return k > 7 ? inBell(x, k - 7, z) : hypot(x, z) < AR + 0.5 || k > 0 && inGate(x, z);
     }
 
     /** In the bell, glass included; {@code k}: height above the wall. */

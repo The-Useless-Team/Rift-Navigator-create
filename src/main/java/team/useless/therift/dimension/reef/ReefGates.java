@@ -108,7 +108,7 @@ final class ReefGates {
 
     /** The slab sinks, the cracked wall collapses, and the drowned grate leaves water in its place: those do not rise. */
     static boolean slides(String name) {
-        return !name.equals(ReefDungeon.SLAB) && !name.equals("lesson2") && !name.equals(ReefDungeon.DIVE);
+        return !name.equals(ReefDungeon.SLAB) && !name.equals("lesson2") && !name.startsWith(ReefDungeon.CRACK) && !name.equals(ReefDungeon.DIVE);
     }
 
     static boolean held(ReefSite site, String name) {

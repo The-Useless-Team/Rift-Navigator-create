@@ -29,6 +29,11 @@ public final class Telegraph {
         this.radius = (float) radius;
     }
 
+    /** The same zones, {@code height} blocks above the floor: on the water, which hides the floor from whoever swims on top. */
+    Telegraph raised(double height) {
+        return new Telegraph(level, owner, home.add(0, height, 0), radius);
+    }
+
     private void send(Shape shape, Tint tint, Entity tied, boolean anchored, int target, Vec3 at, double yaw, double size, double width, int ticks, int total) {
         send(shape, tint, tied, anchored, target, at, yaw, size, width, ticks, total, new byte[0]);
     }
@@ -67,7 +72,8 @@ public final class Telegraph {
 
     /** Straight lane between two fixed points, {@code half} blocks on each side. */
     void lane(Vec3 from, Vec3 to, double half, int ticks) {
-        send(Shape.LANE, Tint.DANGER, null, false, 0, new Vec3(from.x, home.y, from.z), Math.atan2(to.z - from.z, to.x - from.x), from.distanceTo(to), half, ticks, ticks);
+        // tied to a Hermit, the client cuts it behind the bases of its arena
+        send(Shape.LANE, Tint.DANGER, owner instanceof HermitBoss ? owner : null, false, 0, new Vec3(from.x, home.y, from.z), Math.atan2(to.z - from.z, to.x - from.x), from.distanceTo(to), half, ticks, ticks);
     }
 
     /**

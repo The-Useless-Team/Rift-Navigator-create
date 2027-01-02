@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import team.useless.therift.TheRift;
 import team.useless.therift.dimension.content.WorkshopContent;
+import team.useless.therift.dimension.entity.HermitBoss;
 import team.useless.therift.dimension.entity.SylvanGuardian;
 import team.useless.therift.dimension.network.ZonePayload;
 import team.useless.therift.dimension.network.ZonePayload.Shape;
@@ -362,6 +363,15 @@ public final class ZoneRenderer {
             }
             case LANE -> {
                 final double length = reach(x, zz, yaw, z);
+                if (z.owner() != 0 && level.getEntity(z.owner()) instanceof HermitBoss hermit) {
+                    // a base stops what crosses its arena: nothing red behind it
+                    final double[] clear = clear(level, hermit, x, zz, yaw, z.width(), length);
+                    for (int i = 0; i < clear.length; i++) {
+                        pen.lane(x, y, zz, yaw, z.width(), i, clear.length, clear[i], time * 0.12, hot, outline);
+                        pen.lane(x, y + 0.01, zz, yaw, z.width(), i, clear.length, Math.min(clear[i], length * full), time * 0.12, hot, inside);
+                    }
+                    return;
+                }
                 pen.lane(x, y, zz, yaw, z.width(), length, time * 0.12, hot, outline);
                 pen.lane(x, y + 0.01, zz, yaw, z.width(), length * full, time * 0.12, hot, inside);
             }
@@ -416,6 +426,20 @@ public final class ZoneRenderer {
                 pen.dial(at, yaw, z.size() * 0.72, 1 - left, 1, tint, 0.6f * beat);
             }
         }
+    }
+
+    /** What is left of a Hermit's lane, strip by strip, up to the first base; the ball, wider than it, stops whole. */
+    private static double[] clear(ClientLevel level, HermitBoss hermit, double x, double zz, double yaw, double half, double length) {
+        final double[] clear = new double[8];
+        double least = length;
+        for (int i = 0; i < clear.length; i++) {
+            clear[i] = hermit.clear(x, zz, yaw, ((i + 0.5) * 2 / clear.length - 1) * half, length);
+            least = Math.min(least, clear[i]);
+        }
+        if (half > HermitBoss.BALL) {
+            java.util.Arrays.fill(clear, least);
+        }
+        return clear;
     }
 
     /** Length of a lane up to the arena wall. */
@@ -595,15 +619,22 @@ public final class ZoneRenderer {
         }
 
         void lane(double x, double y, double z, double yaw, double half, double length, double slide, int color, float alpha) {
+            lane(x, y, z, yaw, half, 0, 1, length, slide, color, alpha);
+        }
+
+        /** Strip {@code i} of the {@code n} that make up a lane, side by side. */
+        void lane(double x, double y, double z, double yaw, double half, int i, int n, double length, double slide, int color, float alpha) {
             if (length < 0.05) {
                 return;
             }
             final double cx = Math.cos(yaw), cz = Math.sin(yaw), v = length / (half * 2);
+            final float u0 = (float) i / n, u1 = (float) (i + 1) / n;
+            final double a = (u0 * 2 - 1) * half, b = (u1 * 2 - 1) * half;
             final VertexConsumer to = buffers.getBuffer(Type.LINE);
-            put(to, x - cz * half, y, z + cx * half, 1, slide, color, alpha);
-            put(to, x + cx * length - cz * half, y, z + cz * length + cx * half, 1, slide - v, color, alpha);
-            put(to, x + cx * length + cz * half, y, z + cz * length - cx * half, 0, slide - v, color, alpha);
-            put(to, x + cz * half, y, z - cx * half, 0, slide, color, alpha);
+            put(to, x - cz * b, y, z + cx * b, u1, slide, color, alpha);
+            put(to, x + cx * length - cz * b, y, z + cz * length + cx * b, u1, slide - v, color, alpha);
+            put(to, x + cx * length - cz * a, y, z + cz * length + cx * a, u0, slide - v, color, alpha);
+            put(to, x - cz * a, y, z + cx * a, u0, slide, color, alpha);
         }
 
         /** Slab: the texture repeats every two blocks, shifted at each {@code step} to crackle. */

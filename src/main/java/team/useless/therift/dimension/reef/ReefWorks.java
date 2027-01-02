@@ -472,6 +472,9 @@ public final class ReefWorks {
         if (gate.equals(ReefDungeon.COLUMNS)) {
             return !ReefLessons.isLocked(site);
         }
+        if (gate.startsWith(ReefDungeon.CRACK)) {
+            return ReefTide.isBroken(site, gate.charAt(gate.length() - 1) - '0');
+        }
         if (gate.startsWith("trap")) {
             return !ReefTraps.isShut(site, gate.charAt(4) - '0');
         }
@@ -565,6 +568,7 @@ public final class ReefWorks {
         }
         ReefDive.lamps(level, site, plan, s);
         ReefTemple.refresh(level, site, s);
+        ReefTide.refresh(level, site);
         well(level, site, plan, s);
     }
 
@@ -631,6 +635,9 @@ public final class ReefWorks {
             }
             if (open && name.equals(ReefDungeon.DIVE)) {
                 wanted = ReefDungeon.water();
+            }
+            if (open && name.startsWith(ReefDungeon.CRACK)) {
+                wanted = ReefDungeon.falling(); // the water of the mouth pours out of the hole
             }
             final BlockState old = level.getBlockState(pos);
             if (old != wanted && old.is(wanted.getBlock()) && old.is(ReefDungeonContent.SLUICE.get())) {
@@ -856,6 +863,10 @@ public final class ReefWorks {
                 return;
             }
         }
+        if (near != null && !chest && ReefTide.use(level, near, near.toLocal(pos), event.getHand() == InteractionHand.MAIN_HAND, player)) {
+            stop(event);
+            return;
+        }
         if (!chest && !block.is(ReefDungeonContent.VALVE.get()) && !block.is(ReefDungeonContent.BELL.get()) && !block.is(ReefDungeonContent.GONG.get())
                 && !block.is(ReefDungeonContent.SHELL.get()) && !isPiece(block)) {
             return;
@@ -909,7 +920,7 @@ public final class ReefWorks {
             shell(level, site, s, pos, player);
         } else if (block.is(ReefDungeonContent.BELL.get())) {
             bell(level, site, plan, s, pos, p, player);
-        } else if (!ReefArena.useValve(level, site, p, player) && !ReefLessons.useValve(level, site, plan, s, p, player)) {
+        } else if (!ReefLessons.useValve(level, site, plan, s, p, player)) {
             valve(level, site, plan, s, pos, p, player);
         }
         data.setDirty();

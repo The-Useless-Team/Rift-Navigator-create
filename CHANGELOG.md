@@ -21,6 +21,10 @@ All notable changes to The Rift. Minecraft 1.21.1, NeoForge.
   The waterfalls of the great wheel no longer stop in mid-air, and the carved ball rolls instead of sliding. On an already explored island, run `/rift reef rebuild` once (server and players need the same jar).
 - Red zones on the ground now belong to bosses and the stone watcher only. The rolling urchin, the spitting jar, the large golem of the forest lesson room and the crystal bramble warn by their gesture,
   a sound or crumbs of the ground. Damage is unchanged; room traps keep their zones.
+- Lagoon Hermit: the fight now uses what the dungeon teaches. At 65% health it tears wheels off the four water gates and the tide comes back, twelve blocks deep: find the wheels at the bottom and put each one
+  back on an axle of its size to drive the water out, while its jets and geysers knock them out of your hands. Four wheels alone, up to seven with four players, in less time. Its rolling charge now bounces from one player to another, and only the cracked
+  walls under the bronze mouths stun it. The four valves of its hall are gone. On an already explored island, run `/rift reef rebuild` once (server and players need the same jar).
+- Hermits: they no longer get stuck behind the bases of their arena. The Lagoon Hermit's water jet, claw and sweep no longer go through them, and the red zone stops where the jet does.
 - Reef dungeon: the server no longer freezes for several seconds when a player first gets there after a restart. Dropped right in front of it, the dungeon wakes up a few seconds later.
 - The crafting table gives way to specialised benches. The Castaway Workbench (wood, stone, canvas, furniture, food) and the Castaway Forge (rift alloy, tools, weapons, armour) show their items on
   large cards over the whole screen, with pages and a search, what you can make first, and take the materials from your inventory. To get a workbench, right-click a crafting table with a crystal shard, rift dust or a brass ingot; the forge is made at it.

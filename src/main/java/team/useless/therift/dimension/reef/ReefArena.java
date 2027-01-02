@@ -51,6 +51,8 @@ public final class ReefArena {
     /** Arenas draining: layer to remove next. The water drops one layer at a time (the team, 29 December 2026). */
     private static final java.util.Map<Key, Integer> EBB = new java.util.HashMap<>();
     private static final int EBB_TICKS = 16, LAYERS = 6;
+    /** The great tide goes away at once: the wheel has restarted. */
+    private static final int TIDE_TICKS = 4;
 
     private ReefArena() {
     }
@@ -61,6 +63,7 @@ public final class ReefArena {
         EBB.clear();
         FILL.clear();
         FILMED.clear();
+        ReefTide.clear();
     }
 
     static void register() {
@@ -171,6 +174,11 @@ public final class ReefArena {
         return all;
     }
 
+    /** The great bells of the cistern and their frames: they shelter no one, but the Hermit goes around them. */
+    public static List<Vec3> bells(ReefSite site) {
+        return java.util.Arrays.stream(ReefDungeon.BELLS).map(b -> site.point(b[0], ReefDungeon.CY + 1, b[1])).toList();
+    }
+
     public static List<Vec3> emptyShells(ReefSite site) {
         final List<Vec3> all = new ArrayList<>();
         for (int[] s : ReefDungeon.EMPTY_SHELLS) {
@@ -183,13 +191,9 @@ public final class ReefArena {
     public static List<Vec3> mouths(ReefSite site) {
         final List<Vec3> all = new ArrayList<>();
         for (int[] m : ReefDungeon.MOUTHS) {
-            all.add(site.point(ReefDungeon.AX + m[0], ReefDungeon.AY + 8, ReefDungeon.AZ + m[1]));
+            all.add(site.point(ReefDungeon.AX + m[0], ReefDungeon.AY + 6, ReefDungeon.AZ + m[1]));
         }
         return all;
-    }
-
-    public static Vec3 valve(ReefSite site, int i) {
-        return Vec3.atCenterOf(site.toWorld(ReefDungeon.arenaValve(i)));
     }
 
     public static Vec3 bell(ReefSite site, int i) {
@@ -237,8 +241,10 @@ public final class ReefArena {
         }
         tide(level, site, state);
         final long now = level.getGameTime();
-        if (now % EBB_TICKS == 0) {
+        if (now % TIDE_TICKS == 0) {
             ebbing(level, new Key(site, false));
+        }
+        if (now % EBB_TICKS == 0) {
             ebbing(level, new Key(site, true));
         }
         SILENT.entrySet().removeIf(e -> {
@@ -321,13 +327,7 @@ public final class ReefArena {
                 light(level, pos, true);
             }
         } else {
-            for (int i = 0; i < 4; i++) {
-                final BlockPos pos = site.toWorld(ReefDungeon.arenaValve(i));
-                final BlockState state = level.getBlockState(pos);
-                if (state.is(ReefDungeonContent.VALVE.get())) {
-                    level.setBlock(pos, state.setValue(ReefDungeonContent.ValveBlock.TURN, 0), ReefWorks.QUIET);
-                }
-            }
+            ReefTide.reset(level, site);
         }
     }
 
@@ -485,7 +485,11 @@ public final class ReefArena {
         if (fill) {
             EBB.remove(new Key(site, deep));
         }
-        final int r = (int) radius(deep), cx = deep ? 0 : ReefDungeon.AX, cz = deep ? 0 : ReefDungeon.AZ, y = (deep ? ReefDungeon.CY : ReefDungeon.AY) + k;
+        if (!deep) {
+            brim(level, site, k, fill);
+            return;
+        }
+        final int r = (int) radius(true), cx = 0, cz = 0, y = ReefDungeon.CY + k;
         final ReefPlan plan = ReefDungeon.plan(site);
         for (int x = -r; x <= r; x++) {
             for (int z = -r; z <= r; z++) {
@@ -499,7 +503,7 @@ public final class ReefArena {
     }
 
     private static void drain(ServerLevel level, ReefSite site, boolean deep) {
-        for (int k = 1; k <= LAYERS; k++) {
+        for (int k = layers(deep); k > 0; k--) {
             flood(level, site, deep, k, false);
         }
         wildlife(level, site, deep);
@@ -508,7 +512,12 @@ public final class ReefArena {
 
     /** The water withdraws, layer by layer. */
     public static void ebb(ReefSite site, boolean deep) {
-        EBB.putIfAbsent(new Key(site, deep), LAYERS);
+        EBB.putIfAbsent(new Key(site, deep), layers(deep));
+    }
+
+    /** Most layers of water during a fight. */
+    private static int layers(boolean deep) {
+        return deep ? LAYERS : ReefDungeon.FLOOD;
     }
 
     private static void ebbing(ServerLevel level, Key key) {
@@ -577,22 +586,7 @@ public final class ReefArena {
         }
     }
 
-    // --- Valves and bells ---
-
-    static boolean useValve(ServerLevel level, ReefSite site, BlockPos p, ServerPlayer player) {
-        for (int i = 0; i < 4; i++) {
-            if (p.equals(ReefDungeon.arenaValve(i))) {
-                final int valve = i;
-                if (bosses(level, site, ReefHermit.class, false).stream().noneMatch(h -> h.turnValve(valve))) {
-                    ReefWorks.play(level, site.toWorld(p), SoundContent.PUZZLE_WRONG.get(), 0.8f, 0.7f);
-                } else {
-                    ReefWorks.turn(level, site.toWorld(p));
-                }
-                return true;
-            }
-        }
-        return false;
-    }
+    // --- Bells ---
 
     private static void light(ServerLevel level, BlockPos pos, boolean ready) {
         final BlockState state = level.getBlockState(pos);
@@ -640,6 +634,7 @@ public final class ReefArena {
             dry(level, site, state);
             state.defeated = true;
             state.floors = 15;
+            ReefTide.reset(level, site);
             state.valves = 15; // beaten by someone who got in without the valves: the dungeon follows
         }
         data.setDirty();

@@ -216,7 +216,7 @@ final class ReefTemple {
         }
     }
 
-    private static void show(ServerLevel level, BlockPos pos, int size, int spin, float phase) {
+    static void show(ServerLevel level, BlockPos pos, int size, int spin, float phase) {
         final BlockState old = level.isLoaded(pos) ? level.getBlockState(pos) : null;
         if (old == null || !old.is(ReefDungeonContent.GEAR.get()) || (size == 4) != (old.getValue(GearBlock.SIZE) == 4)) {
             return;
