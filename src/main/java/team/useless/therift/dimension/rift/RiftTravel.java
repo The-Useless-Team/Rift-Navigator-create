@@ -55,9 +55,9 @@ public final class RiftTravel {
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, TheRift.MOD_ID);
 
-    public static final DeferredHolder<EntityType<?>, EntityType<NaturalRiftEntity>> NATURAL_RIFT = ENTITIES.register("natural_rift",
-            () -> EntityType.Builder.<NaturalRiftEntity>of(NaturalRiftEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
-                    .clientTrackingRange(12).updateInterval(20).noSave().fireImmune().build("natural_rift"));
+    public static final DeferredHolder<EntityType<?>, EntityType<FootRiftEntity>> FOOT_RIFT = ENTITIES.register("foot_rift",
+            () -> EntityType.Builder.<FootRiftEntity>of(FootRiftEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
+                    .clientTrackingRange(12).updateInterval(20).noSave().fireImmune().build("foot_rift"));
     /** Summit of the temple, to the village. */
     public static final DeferredHolder<EntityType<?>, EntityType<VillageRiftEntity>> VILLAGE_RIFT = ENTITIES.register("village_rift",
             () -> EntityType.Builder.<VillageRiftEntity>of(VillageRiftEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
@@ -129,12 +129,17 @@ public final class RiftTravel {
             PROTECTED.clear();
             AWAY.clear();
         });
-        NeoForge.EVENT_BUS.addListener(NaturalRifts::onServerTick);
         RiftDeath.register();
         RiftVoice.register();
         NoFlight.register();
         BiomeGaze.register();
         Cinematic.register();
+    }
+
+    /** The Ender Dragon has been beaten at least once: neither voice, shipwreck nor ritual before. */
+    public static boolean dragonDefeated(MinecraftServer server) {
+        final ServerLevel end = server.getLevel(Level.END);
+        return end != null && end.getDragonFight() != null && end.getDragonFight().hasPreviouslyKilledDragon();
     }
 
     public static Optional<Entry> entry(ServerPlayer player) {
@@ -391,7 +396,7 @@ public final class RiftTravel {
     }
 
     /** Has just travelled, or is still in the rift they came out of: it does not take them again. */
-    static boolean justTravelled(ServerPlayer player) {
+    public static boolean justTravelled(ServerPlayer player) {
         return AWAY.getOrDefault(player.getUUID(), 0) > player.server.getTickCount();
     }
 

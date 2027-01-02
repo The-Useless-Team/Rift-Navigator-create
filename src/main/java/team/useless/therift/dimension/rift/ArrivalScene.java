@@ -18,7 +18,7 @@ public final class ArrivalScene {
     public static void play(ServerPlayer player, ScenePayload.Entry entry, int wait) {
         final Vec3 at = player.position();
         // facing the colony, to the east; without attraction, it takes nobody back
-        NaturalRiftEntity.open(player.serverLevel(), at.add(0, RIFT, 0), -90, wait + 90, 0);
+        FootRiftEntity.open(player.serverLevel(), at.add(0, RIFT, 0), -90, wait + 90);
         final List<ScenePayload.Key> keys = List.of(
                 Cinematic.key(0, at.add(-1.5, RIFT + 2.5, 0.8), at.add(1, 0.8, 0)),
                 Cinematic.key(30, at.add(-3, RIFT + 3, 1.6), at.add(2, 1.5, 0)),

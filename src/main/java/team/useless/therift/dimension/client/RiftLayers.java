@@ -32,6 +32,8 @@ final class RiftLayers extends RenderType {
     static final View NETHER = View.of("nether", 2);
     static final View END = View.of("end", 2);
     static final View OVERWORLD = View.of("overworld", 3);
+    /** Home of the Creature: {@code blockbench/ritual/outil/abyss.py}. Seen from below too, so its images do not repeat ({@code .mcmeta}). */
+    static final View ABYSS = View.of("abyss", 3);
 
     /** Shards and shreds behind the plane of the rift, then cracked pane and halo. */
     static final RenderType BACK = color("back", COLOR_WRITE);

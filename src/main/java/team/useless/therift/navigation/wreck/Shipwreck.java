@@ -9,8 +9,7 @@ import team.useless.therift.TheRift;
 import team.useless.therift.dimension.api.DistressBeaconEvent;
 import team.useless.therift.dimension.api.RiftEntryEvent;
 import team.useless.therift.dimension.network.PassagePayload;
-import team.useless.therift.dimension.rift.NaturalRiftEntity;
-import team.useless.therift.dimension.rift.NaturalRifts;
+import team.useless.therift.dimension.rift.FootRiftEntity;
 import team.useless.therift.dimension.rift.RiftTravel;
 import team.useless.therift.dimension.rift.SafeSpots;
 import team.useless.therift.dimension.world.RiftWorld;
@@ -169,7 +168,7 @@ public final class Shipwreck {
         if (!RiftConfig.SHIPWRECK_ENABLED.get()) {
             return "disabled in the config";
         }
-        if (!forced && !NaturalRifts.dragonDefeated(server)) {
+        if (!forced && !RiftTravel.dragonDefeated(server)) {
             return "the Ender Dragon has not been defeated";
         }
         if (server.getLevel(RiftWorld.LEVEL) == null) {
@@ -756,7 +755,7 @@ public final class Shipwreck {
         if (floor == null) {
             floor = player.position().subtract(Vec3.directionFromRotation(0, player.getYRot()).scale(2));
         }
-        NaturalRiftEntity.open(level, floor, yaw, RESCUE_TICKS, 0);
+        FootRiftEntity.open(level, floor, yaw, RESCUE_TICKS);
         team.useless.therift.dimension.progress.Milestones.award(player, "navigation/rescue");
         player.displayClientMessage(Component.translatable("message.therift.rescue.rift").withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }

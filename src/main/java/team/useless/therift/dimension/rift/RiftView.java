@@ -3,8 +3,8 @@ package team.useless.therift.dimension.rift;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What rendering and particles need to know about a rift: ships' rifts (navigation) and natural rifts ({@link
- * NaturalRiftEntity}). To be implemented by an entity, placed at the centre of the rift.
+ * What rendering and particles need to know about a rift: ships' rifts (navigation) and those crossed on foot ({@link
+ * FootRiftEntity}). To be implemented by an entity, placed at the centre of the rift.
  */
 public interface RiftView {
     /** Share of the opening taken by the crack alone (see rendering): an announcement goes no further. */
@@ -32,6 +32,11 @@ public interface RiftView {
     /** In The Rift, a rift shows the normal world, unless it does not lead there. */
     default boolean leadsHome() {
         return true;
+    }
+
+    /** It shows the abyss, the home of the Rift Creature, wherever it stands. */
+    default boolean opensOnAbyss() {
+        return false;
     }
 
     /** From the entity to the centre of the rift, for an entity that stands elsewhere. */

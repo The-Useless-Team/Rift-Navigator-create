@@ -111,10 +111,9 @@ public final class RiftHostEntity extends Entity implements RiftView {
         return Mth.clamp((HostVoice.time() - CLOSES) / (CLOSED - CLOSES), 0, 1);
     }
 
-    /** It opens onto its home, deeper than these islands. */
     @Override
-    public boolean leadsHome() {
-        return false;
+    public boolean opensOnAbyss() {
+        return true;
     }
 
     @Override

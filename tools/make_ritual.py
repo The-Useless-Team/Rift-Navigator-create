@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Ritual to force one's way into The Rift (dimension/ritual): models of blockbench/ritual/*.bbmodel, ruin of the End, loot, tags, texts.
 Run from the root: python tools/make_ritual.py"""
+import base64
 import json
 import sys
 from pathlib import Path
@@ -18,6 +19,7 @@ LANG = {
     f"block.{NS}.{ALTAR}": ("Beckoning Altar", "Beckoning Altar"),
     f"block.{NS}.{ALTAR}.hint": ("Une main ouverte. Elle attend.", "An open hand. It is waiting."),
     f"entity.{NS}.rift_host": ("La créature de la faille", "The Rift Creature"),
+    f"entity.{NS}.ritual_rift": ("Faille", "Rift"),
     f"message.{NS}.ritual.asleep": ("La main dort encore", "The hand is still asleep"),
     f"message.{NS}.ritual.elsewhere": ("La main ne se tend pas ici", "The hand does not reach out here"),
     f"message.{NS}.ritual.covered": ("La main a besoin de place au-dessus d'elle", "The hand needs room above it"),
@@ -66,8 +68,10 @@ def entry(item, low, high, weight=1):
 
 def main():
     make_invasion.SRC = SRC
-    for name in (ALTAR, "rift_host"):
+    for name in (ALTAR, "rift_host", "rift_grasp"):
         make_invasion.clip_mesh(name)
+    for sheet in json.loads((SRC / "rift_abyss.bbmodel").read_text(encoding="utf-8"))["textures"]:
+        (ASSETS / "textures/misc/rift" / sheet["name"]).write_bytes(base64.b64decode(sheet["source"].split(",")[1]))
     write(ASSETS / f"models/block/{ALTAR}.json", {"textures": {"particle": "minecraft:block/crying_obsidian"}})
     write(ASSETS / f"blockstates/{ALTAR}.json", {"variants": {"": {"model": f"{NS}:block/{ALTAR}"}}})
     both = {"rotation": [20, 45, 0], "translation": [0, 1, 0], "scale": [0.3, 0.3, 0.3]}

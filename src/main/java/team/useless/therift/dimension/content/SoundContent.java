@@ -36,7 +36,7 @@ public final class SoundContent {
     /** Sinister music of that scene, looping. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VOICE_MUSIC = sound("voice_music");
 
-    // Rift sounds shared by the navigation and natural rifts (navigation.* identifiers kept).
+    // Rift sounds shared by the navigation and the rifts crossed on foot (navigation.* identifiers kept).
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_WARNING = shared("rift_warning");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_OPEN = shared("rift_open");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFT_AMBIENT = shared("rift_ambient");

@@ -25,6 +25,18 @@ def arm(side,wrist,palm,elbow):
     a=(UP*UP-FORE*FORE+L*L)/(2*L); h=math.sqrt(max(0,UP*UP-a*a)); e=np.array(elbow,float); e-=d*np.dot(e,d); e/=np.linalg.norm(e)
     E=S+d*a+e*h; W=S+d*L; up=np.array([0,1.,0.1])
     A=frame(E-S,up); B=frame(W-E,up); H=rot(palm); return euler(A),euler(A.T@B),euler(B.T@H)
+def hand(m,h,s,k):
+    """Palm, four fingers and a thumb on the bone h; k: 1 left, -1 right."""
+    W=np.array(h["pivot"])
+    # palm flat (thin in y), fingers towards -z, thumb on the inner side
+    m.cube(h,W+(-7,-2.5,-13),W+(7,2.5,1),FLESH,seed=63,scale=5)
+    for j,(x,l) in enumerate(((-5.4,.9),(-1.8,1.08),(1.8,1.02),(5.4,.84))):
+        P=W+(x,0,-12); q=m.bone(f"finger_{s}_{j+1}",P,(0,-x*1.6,0),h); L1,L2,L3=10*l,9*l,11*l
+        m.cube(q,P+(-1.9,-1.9,-L1),P+(1.9,1.9,1),FLESH,seed=64+j); m.cube(q,P+(-2.2,-2.2,-L1-1.2),P+(2.2,2.2,-L1+1.4),FLESH[2:],seed=70)
+        P2=P+(0,0,-L1); q2=m.bone(f"finger_{s}_{j+1}b",P2,(0,0,0),q); m.cube(q2,P2+(-1.6,-1.6,-L2),P2+(1.6,1.6,0),FLESH,seed=65+j)
+        P3=P2+(0,0,-L2); q3=m.bone(f"finger_{s}_{j+1}c",P3,(0,0,0),q2); m.cube(q3,P3+(-1.35,-1.35,-L3*.5),P3+(1.35,1.35,.5),CLAW,seed=66+j); m.cube(q3,P3+(-.7,-.7,-L3),P3+(.7,.7,-L3*.5),CLAW[2:],seed=67+j)
+    P=W+(-k*6.5,0,-3); q=m.bone(f"thumb_{s}",P,(0,k*48,0),h); m.cube(q,P+(-2,-2,-10),P+(2,2,1),FLESH,seed=68)
+    P2=P+(0,0,-10); q2=m.bone(f"thumb_{s}b",P2,(0,-k*14,0),q); m.cube(q2,P2+(-1.4,-1.4,-6),P2+(1.4,1.4,0),CLAW,seed=69); m.cube(q2,P2+(-.7,-.7,-11),P2+(.7,.7,-6),CLAW[2:],seed=69)
 def model():
     m=Model("rift_host",1024); r=m.bone("root"); f=m.bone("face",(0,0,24),(0,0,0),r)
     # the mass: layers of flesh, smaller and smaller towards us; the rims disappear in the dark of the rift
@@ -71,15 +83,7 @@ def model():
         E=S+(0,0,-UP); b=m.bone("forearm_"+s,E,(0,0,0),a); m.cube(b,E+(-5,-5,-FORE*.55),E+(5,5,4),FLESH,seed=61,scale=6); m.cube(b,E+(-4,-4,-FORE-1),E+(4,4,-FORE*.55),FLESH,seed=62,scale=6)
         for j in range(3): m.cube(b,E+(-1,4,-12-j*11),E+(1,8-j,-7-j*11),BONE,seed=j)
         W=E+(0,0,-FORE); h=m.bone("hand_"+s,W,(0,0,0),b)
-        # palm flat (thin in y), fingers towards -z, thumb on the inner side
-        m.cube(h,W+(-7,-2.5,-13),W+(7,2.5,1),FLESH,seed=63,scale=5)
-        for j,(x,l) in enumerate(((-5.4,.9),(-1.8,1.08),(1.8,1.02),(5.4,.84))):
-            P=W+(x,0,-12); q=m.bone(f"finger_{s}_{j+1}",P,(0,-x*1.6,0),h); L1,L2,L3=10*l,9*l,11*l
-            m.cube(q,P+(-1.9,-1.9,-L1),P+(1.9,1.9,1),FLESH,seed=64+j); m.cube(q,P+(-2.2,-2.2,-L1-1.2),P+(2.2,2.2,-L1+1.4),FLESH[2:],seed=70)
-            P2=P+(0,0,-L1); q2=m.bone(f"finger_{s}_{j+1}b",P2,(0,0,0),q); m.cube(q2,P2+(-1.6,-1.6,-L2),P2+(1.6,1.6,0),FLESH,seed=65+j)
-            P3=P2+(0,0,-L2); q3=m.bone(f"finger_{s}_{j+1}c",P3,(0,0,0),q2); m.cube(q3,P3+(-1.35,-1.35,-L3*.5),P3+(1.35,1.35,.5),CLAW,seed=66+j); m.cube(q3,P3+(-.7,-.7,-L3),P3+(.7,.7,-L3*.5),CLAW[2:],seed=67+j)
-        P=W+(-k*6.5,0,-3); q=m.bone(f"thumb_{s}",P,(0,k*48,0),h); m.cube(q,P+(-2,-2,-10),P+(2,2,1),FLESH,seed=68)
-        P2=P+(0,0,-10); q2=m.bone(f"thumb_{s}b",P2,(0,-k*14,0),q); m.cube(q2,P2+(-1.4,-1.4,-6),P2+(1.4,1.4,0),CLAW,seed=69); m.cube(q2,P2+(-.7,-.7,-11),P2+(.7,.7,-6),CLAW[2:],seed=69)
+        hand(m,h,s,k)
     for b in m.bones: b["pivot"]=[float(v) for v in b["pivot"]]
     return m
 LENGTH=31

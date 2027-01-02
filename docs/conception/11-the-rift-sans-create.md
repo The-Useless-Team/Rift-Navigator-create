@@ -4,7 +4,7 @@
 
 > **State: dropped, kept for the record.** This mode was written and tested on 22 December 2026, then removed the same day at the team's request.
 >
-> Create, Aeronautics, Sable and Dimensional Sable stay mandatory. What stayed in the mod: the rift alloy, entering and leaving on foot, the machines' own recipes. The two points "to be settled" are settled: The Rift is never erased, and the dragon condition is kept. Natural rifts are disabled by default.
+> Create, Aeronautics, Sable and Dimensional Sable stay mandatory. What stayed in the mod: the rift alloy, entering and leaving on foot, the machines' own recipes. The two points "to be settled" are settled: The Rift is never erased, and the dragon condition is kept. Natural rifts were removed on 2 January 2027, replaced by the ritual of the End altars.
 
 22 Dec. 2026 · Useless Team
 

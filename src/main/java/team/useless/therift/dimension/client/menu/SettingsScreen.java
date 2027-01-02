@@ -42,7 +42,7 @@ public final class SettingsScreen extends FrameScreen {
         PAGES.put("world", List.of("noFlight", "theRift", "storms"));
         PAGES.put("creatures", List.of("monsters", "whales", "gear"));
         PAGES.put("jumps", List.of("jumps", "cost", "charge"));
-        PAGES.put("rifts", List.of("rifts", "passage", "shipwreck", "ritual", "naturalRifts"));
+        PAGES.put("rifts", List.of("rifts", "passage", "shipwreck", "ritual"));
         PAGES.put("machines", List.of("machines", "charger", "flywheel"));
         PAGES.put("server", List.of("crashIsland", "protection", "debug"));
     }

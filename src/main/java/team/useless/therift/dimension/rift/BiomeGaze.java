@@ -531,7 +531,7 @@ public final class BiomeGaze {
     private static void reject(ServerPlayer player, Watch watch, Vec3 at, Island island, Vec3 to) {
         final ServerLevel rift = player.serverLevel();
         PacketDistributor.sendToPlayer(player, new PassagePayload(VORTEX_MS, false, false));
-        NaturalRiftEntity.open(rift, at, player.getYRot(), 50, 0);
+        FootRiftEntity.open(rift, at, player.getYRot(), 50);
         // otherwise the hook, still stuck in the island, brings them back to it
         RiftGrapple.set(player, false);
         // the mount comes back with them, but they are no longer on it; a ship stays where it is

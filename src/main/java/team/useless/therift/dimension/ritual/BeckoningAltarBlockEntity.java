@@ -30,13 +30,12 @@ import team.useless.therift.TheRift;
 import team.useless.therift.dimension.DimensionConfig;
 import team.useless.therift.dimension.content.SoundContent;
 import team.useless.therift.dimension.network.NoticePayload;
-import team.useless.therift.dimension.rift.NaturalRiftEntity;
-import team.useless.therift.dimension.rift.NaturalRifts;
+import team.useless.therift.dimension.rift.RiftTravel;
 import team.useless.therift.dimension.world.RiftWorld;
 
 /**
  * The ritual: once the End dragon is beaten, a rift core given to the hand, between four pillars of crying obsidian each bearing a lit candle. The
- * candles go out, the hand closes, and a rift takes those who are near ({@link NaturalRiftEntity#openRitual}).
+ * candles go out, the hand closes, and the Creature's own hand comes out of a rift to take those who are near ({@link RitualRiftEntity}).
  */
 public final class BeckoningAltarBlockEntity extends BlockEntity {
     /** What the hand is doing, and for how long (ticks; -1: until something happens). */
@@ -56,7 +55,7 @@ public final class BeckoningAltarBlockEntity extends BlockEntity {
     private static final int FIRST_CANDLE = 12, CANDLE_STEP = 14;
     /** Bottom of the rift above the base of the altar: the closed hand stays below. */
     private static final double RIFT_FLOOR = 2.6;
-    private static final int RIFT_TICKS = 30 * 20, RIFT_PULL = 10;
+    private static final int RIFT_TICKS = 30 * 20;
     private static final Vector3f PURPLE = new Vector3f(0.7f, 0.3f, 1);
 
     private Stage stage = Stage.SLEEP;
@@ -66,7 +65,7 @@ public final class BeckoningAltarBlockEntity extends BlockEntity {
     @Nullable
     private UUID giver;
     @Nullable
-    private NaturalRiftEntity rift;
+    private RitualRiftEntity rift;
 
     public BeckoningAltarBlockEntity(BlockPos pos, BlockState state) {
         super(RitualContent.ALTAR_BE.get(), pos, state);
@@ -90,7 +89,7 @@ public final class BeckoningAltarBlockEntity extends BlockEntity {
     }
 
     private static boolean awake(ServerLevel level) {
-        return DimensionConfig.RITUAL_ENABLED.get() && NaturalRifts.dragonDefeated(level.getServer());
+        return DimensionConfig.RITUAL_ENABLED.get() && RiftTravel.dragonDefeated(level.getServer());
     }
 
     // --- offering ----------------------------------------------------------------------------------------------------
@@ -113,7 +112,7 @@ public final class BeckoningAltarBlockEntity extends BlockEntity {
         if (RiftWorld.isRift(level) || TheRift.worldPosition.apply(level, top).distanceToSqr(top) > 1) {
             return refuse(player, "ritual.elsewhere");
         }
-        if (!level.noCollision(AABB.ofSize(top.add(0, NaturalRiftEntity.HEIGHT / 2 + 0.2, 0), 2.6, NaturalRiftEntity.HEIGHT, 2.6))) {
+        if (!level.noCollision(AABB.ofSize(top.add(0, RitualRiftEntity.HIGH / 2 + 0.2, 0), 2.6, RitualRiftEntity.HIGH, 2.6))) {
             return refuse(player, "ritual.covered");
         }
         if (!circle(level, player)) {
@@ -217,7 +216,7 @@ public final class BeckoningAltarBlockEntity extends BlockEntity {
         final ServerPlayer player = giver == null ? null : level.getServer().getPlayerList().getPlayer(giver);
         final Vec3 facing = player != null && player.level() == level ? player.position() : floor.add(0, 0, 1);
         final float yaw = (float) Math.toDegrees(Math.atan2(-(facing.x - floor.x), facing.z - floor.z));
-        rift = NaturalRiftEntity.openRitual(level, floor, yaw, RIFT_TICKS, RIFT_PULL);
+        rift = RitualRiftEntity.open(level, floor, yaw, RIFT_TICKS, giver);
         set(Stage.HOLD);
     }
 

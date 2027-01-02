@@ -18,8 +18,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Rendering of natural, distress and temple summit rifts: shared drawing ({@link RiftMesh}), without Veil. */
-public class NaturalRiftRenderer<T extends Entity & RiftView> extends EntityRenderer<T> {
+/** Rendering of rescue, distress, ritual and temple summit rifts: shared drawing ({@link RiftMesh}), without Veil. */
+public class FootRiftRenderer<T extends Entity & RiftView> extends EntityRenderer<T> {
 
     @EventBusSubscriber(modid = TheRift.MOD_ID, value = Dist.CLIENT)
     public static final class Registration {
@@ -28,15 +28,15 @@ public class NaturalRiftRenderer<T extends Entity & RiftView> extends EntityRend
 
         @SubscribeEvent
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(RiftTravel.NATURAL_RIFT.get(), NaturalRiftRenderer::new);
-            event.registerEntityRenderer(RiftTravel.VILLAGE_RIFT.get(), NaturalRiftRenderer::new);
+            event.registerEntityRenderer(RiftTravel.FOOT_RIFT.get(), FootRiftRenderer::new);
+            event.registerEntityRenderer(RiftTravel.VILLAGE_RIFT.get(), FootRiftRenderer::new);
         }
     }
 
     /** Flat colour, without texture or lighting, visible from both sides. */
     private static final class Types extends RenderType {
         /** Additive edges: a simple glow, in place of Veil's. */
-        static final RenderType BLOOM = type("therift_natural_bloom", LIGHTNING_TRANSPARENCY);
+        static final RenderType BLOOM = type("therift_foot_bloom", LIGHTNING_TRANSPARENCY);
 
         private Types(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
                       Runnable setup, Runnable clear) {
@@ -51,7 +51,7 @@ public class NaturalRiftRenderer<T extends Entity & RiftView> extends EntityRend
         }
     }
 
-    public NaturalRiftRenderer(EntityRendererProvider.Context context) {
+    public FootRiftRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
 

@@ -145,7 +145,7 @@ the client and on the server. To start a ready-made test game instead, run `./gr
 | File | Settings |
 | --- | --- |
 | `config/therift-server.toml` | Jumps, costs, cooldown, protected zones, shipwrecks |
-| `config/therift-dimension-server.toml` | Machines, monsters, storms, closed biomes, dungeon resets, natural rifts, village management |
+| `config/therift-dimension-server.toml` | Machines, monsters, storms, closed biomes, dungeon resets, ritual, village management |
 
 Every option can also be changed in the game: the gear on the title screen or in the pause menu. On a server, only the files count.
 

@@ -5,7 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.rift.NaturalRifts;
+import team.useless.therift.dimension.rift.RiftTravel;
 import team.useless.therift.dimension.rift.RiftVoice;
 import team.useless.therift.dimension.world.CrashIsland;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,8 +30,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * tiles), in {@code <world>/generated/therift/structures/crash_island/}.</li>
  * <li>{@code /rift visit [landing|village]}: sends the player into The Rift, to the centre of the crash island's landing area or
  * to the colony;</li>
- * <li>{@code /rift natural open|attempt|status}: opens a natural rift 8 blocks in front of the player unconditionally, attempts
- * one with every condition, or shows these conditions and the last attempt;</li>
  * <li>{@code /rift return}: takes the player back to their entry point, like the return beacon;</li>
  * <li>{@code /rift voice [scene]}: plays a scene of the final boss's voice, without counting it as heard; {@code /rift voice
  * reset} forgets them all, to see them again in play;</li>
@@ -64,10 +62,6 @@ public final class DimensionCommands {
                         .executes(ctx -> visit(ctx, false))
                         .then(Commands.literal("landing").executes(ctx -> visit(ctx, false)))
                         .then(Commands.literal("village").executes(ctx -> visit(ctx, true))))
-                .then(Commands.literal("natural").requires(DimensionCommands::debug)
-                        .then(Commands.literal("open").executes(DimensionCommands::naturalOpen))
-                        .then(Commands.literal("attempt").executes(DimensionCommands::naturalAttempt))
-                        .then(Commands.literal("status").executes(DimensionCommands::naturalStatus)))
                 .then(voice())
                 .then(SceneCommands.node().requires(DimensionCommands::debug))
                 .then(BiomeCommands.node())
@@ -108,29 +102,6 @@ public final class DimensionCommands {
                                                                         IntegerArgumentType.getInteger(ctx, "sx"),
                                                                         IntegerArgumentType.getInteger(ctx, "sy"),
                                                                         IntegerArgumentType.getInteger(ctx, "sz")))))))))));
-    }
-
-    private static int naturalOpen(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        final var player = ctx.getSource().getPlayerOrException();
-        final net.minecraft.world.phys.Vec3 ahead = player.position()
-                .add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(8));
-        final BlockPos floor = team.useless.therift.dimension.rift.SafeSpots.surface(player.serverLevel(), BlockPos.containing(ahead));
-        NaturalRifts.openFor(player, net.minecraft.world.phys.Vec3.atBottomCenterOf(floor));
-        ctx.getSource().sendSuccess(() -> Component.literal("Rift opened at " + floor.toShortString()), true);
-        return 1;
-    }
-
-    private static int naturalAttempt(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        final var player = ctx.getSource().getPlayerOrException();
-        final boolean opened = NaturalRifts.attempt(player);
-        ctx.getSource().sendSuccess(() -> Component.literal(NaturalRifts.status(player)), false);
-        return opened ? 1 : 0;
-    }
-
-    private static int naturalStatus(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        final var player = ctx.getSource().getPlayerOrException();
-        ctx.getSource().sendSuccess(() -> Component.literal(NaturalRifts.status(player)), false);
-        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> voice() {

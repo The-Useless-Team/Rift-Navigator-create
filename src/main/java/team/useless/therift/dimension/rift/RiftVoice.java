@@ -51,7 +51,7 @@ public final class RiftVoice {
 
     /** Scenes, in the order they go if several are waiting; {@code lines}: number of lines spoken. */
     public enum Scene {
-        /** The End dragon is dead: natural rifts if they are enabled, otherwise jumps that will end up at its home. */
+        /** The End dragon is dead: jumps that will end up at its home. */
         DRAGON(5),
         /** First entry into The Rift, by any means. */
         ENTRY(3),
@@ -122,6 +122,7 @@ public final class RiftVoice {
     private static final Map<UUID, Integer> LEAPING = new HashMap<>();
     /** Frozen players: no grapple, glider, pearl, chorus or wind charge (asked by the team, 27 December 2026), until the end of the scene on their client. */
     private static final Set<UUID> FROZEN = new HashSet<>();
+    private static final Map<UUID, Integer> HIDDEN = new HashMap<>();
     /** Players whose grapple or glider flight was cut by the scene: they come down gently, time to open it again (ticks). */
     private static final Set<UUID> CUT = new HashSet<>();
     private static final int SOFT_TICKS = 100;
@@ -157,10 +158,12 @@ public final class RiftVoice {
         // their client has forgotten the scene: nothing would end it
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             FROZEN.remove(event.getEntity().getUUID());
+            HIDDEN.remove(event.getEntity().getUUID());
             CUT.remove(event.getEntity().getUUID());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
             FROZEN.clear();
+            HIDDEN.clear();
             CUT.clear();
             PLANNED.clear();
             LISTENING.clear();
@@ -226,7 +229,7 @@ public final class RiftVoice {
         for (Scene scene : Scene.values()) {
             final byte state = state(player, scene);
             if (state != HEARD && switch (scene) {
-                case DRAGON -> NaturalRifts.dragonDefeated(player.server);
+                case DRAGON -> RiftTravel.dragonDefeated(player.server);
                 case ENTRY -> inRift;
                 // not while the gaze is driving the player out
                 case ABYSS -> inRift && BiomeGaze.isOpen(player, team.useless.therift.dimension.world.GiantIslands.Kind.ABYSS)
@@ -256,6 +259,10 @@ public final class RiftVoice {
      * little longer.
      */
     public static void over(ServerPlayer player) {
+        final Integer hidden = HIDDEN.get(player.getUUID());
+        if (hidden != null && player.server.getTickCount() < hidden) {
+            return;
+        }
         if (!FROZEN.contains(player.getUUID()) || Cinematic.next(player)) {
             return;
         }
@@ -266,6 +273,14 @@ public final class RiftVoice {
         if (CUT.remove(player.getUUID()) && !player.onGround() && !player.isInWater()) {
             player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SOFT_TICKS, 0, false, false, true));
         }
+    }
+
+    /**
+     * Their scene waits behind the vortex for this many ticks: a {@code SceneOverPayload} received until then speaks of the scene the vortex has just cut,
+     * and would set them free in the middle of this one.
+     */
+    static void hidden(ServerPlayer player, int ticks) {
+        HIDDEN.put(player.getUUID(), player.server.getTickCount() + ticks);
     }
 
     /** Grapple unhooked, glider folded, item in use released. */
@@ -403,13 +418,11 @@ public final class RiftVoice {
 
     /** Plays the scene at once, without counting it as heard. */
     public static void speak(ServerPlayer player, Scene scene) {
-        final boolean natural = DimensionConfig.naturalRifts();
         final List<String> lines = new ArrayList<>();
         for (int i = 1; i <= scene.lines; i++) {
-            lines.add("voice.therift." + scene.id() + "_" + i + (scene == Scene.DRAGON && i == 4 && !natural ? "_jump" : ""));
+            lines.add("voice.therift." + scene.id() + "_" + i);
         }
-        final String chat = scene != Scene.DRAGON ? "" : natural ? "message.therift.natural_rifts_awake"
-                : TheRift.jumpsCanFail.getAsBoolean() ? "message.therift.shipwrecks_awake" : "";
+        final String chat = scene == Scene.DRAGON && TheRift.jumpsCanFail.getAsBoolean() ? "message.therift.shipwrecks_awake" : "";
         PacketDistributor.sendToPlayer(player, new VoicePayload(lines, chat));
         stage(player, scene.ticks());
     }

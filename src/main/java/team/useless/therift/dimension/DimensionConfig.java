@@ -15,13 +15,6 @@ public final class DimensionConfig {
 
     public static final ModConfigSpec.BooleanValue RITUAL_ENABLED;
     /** Disabled by default (the team's decision: you come by airship). */
-    public static final ModConfigSpec.BooleanValue NATURAL_ENABLED;
-    public static final ModConfigSpec.BooleanValue NATURAL_REQUIRE_DRAGON;
-    public static final ModConfigSpec.DoubleValue NATURAL_AVERAGE_MINUTES;
-    public static final ModConfigSpec.IntValue NATURAL_MIN_SPAWN_DISTANCE;
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> NATURAL_DIMENSIONS;
-    public static final ModConfigSpec.IntValue NATURAL_LIFETIME;
-    public static final ModConfigSpec.IntValue NATURAL_PULL_RADIUS;
     /** Machines: CU per second unless stated otherwise. */
     public static final ModConfigSpec.DoubleValue CONDENSER_AMBIENT;
     public static final ModConfigSpec.DoubleValue CONDENSER_CRYSTAL_FACTOR;
@@ -60,18 +53,6 @@ public final class DimensionConfig {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.comment("Ritual: an altar in the ruins of the outer End islands opens a rift to The Rift, once the Ender Dragon is beaten").push("ritual");
         RITUAL_ENABLED = b.comment("Enable it. false: the altars stay asleep").define("enabled", true);
-        b.pop();
-        b.comment("Natural rifts: they open near players and pull them into The Rift").push("naturalRifts");
-        NATURAL_ENABLED = b.comment("Enable them (off by default)").define("enabled", false);
-        NATURAL_REQUIRE_DRAGON = b.comment("The Ender Dragon must have been defeated at least once").define("requireDragon", true);
-        NATURAL_AVERAGE_MINUTES = b.comment("Average time between two rifts for one player, in minutes").defineInRange("averageMinutes", 60.0, 0.1, 10000.0);
-        NATURAL_MIN_SPAWN_DISTANCE = b.comment("Minimum distance from the world spawn, in blocks").defineInRange("minDistanceFromSpawn", 500, 0, 1_000_000);
-        NATURAL_DIMENSIONS = b.comment("Dimensions where they open (on the surface, under the open sky)")
-                .defineList("dimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
-                        o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
-        NATURAL_LIFETIME = b.comment("How long a rift stays open, in seconds")
-                .defineInRange("lifetimeSeconds", 90, 10, 3600);
-        NATURAL_PULL_RADIUS = b.comment("Pull radius, in blocks (0: no pull)").defineInRange("pullRadius", 10, 0, 32);
         b.pop();
         b.comment("Rift machines; energy in CU, the charge of the cells").push("machines");
         CONDENSER_AMBIENT = b.comment("Free condenser flow in The Rift, in CU per minute").defineInRange("condenserAmbientPerMinute", 1.0, 0.0, 1000.0);
@@ -157,12 +138,5 @@ public final class DimensionConfig {
         return CLOSED_BIOMES.get();
     }
 
-    /** Are natural rifts allowed by the config, whatever the other conditions? */
-    public static boolean naturalRifts() {
-        return NATURAL_ENABLED.get();
-    }
 
-    public static boolean naturalRiftsIn(Level level) {
-        return NATURAL_DIMENSIONS.get().contains(level.dimension().location().toString());
-    }
 }

@@ -1,7 +1,7 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.rift.NaturalRiftEntity;
+import team.useless.therift.dimension.rift.FootRiftEntity;
 import team.useless.therift.dimension.rift.RiftTravel;
 import team.useless.therift.dimension.world.RiftWorld;
 import java.util.List;
@@ -79,7 +79,7 @@ public class DistressBeaconItem extends Item {
         final ChunkPos chunk = new ChunkPos(block);
         target.getChunkSource().addRegionTicket(TICKET, chunk, 3, chunk);
         target.getChunk(chunk.x, chunk.z);
-        NaturalRiftEntity.open(target, pos, entry.yaw(), DURATION, 0);
+        FootRiftEntity.open(target, pos, entry.yaw(), DURATION);
         player.setData(RiftTravel.DISTRESS_READY.get(), now + DURATION);
         player.getCooldowns().addCooldown(this, DURATION);
         player.server.getPlayerList().broadcastSystemMessage(Component.translatable("message.therift.distress.open",

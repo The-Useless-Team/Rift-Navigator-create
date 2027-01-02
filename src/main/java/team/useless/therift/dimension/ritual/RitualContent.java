@@ -53,6 +53,10 @@ public final class RitualContent {
     public static final DeferredHolder<EntityType<?>, EntityType<RiftHostEntity>> HOST = ENTITIES.register("rift_host",
             () -> EntityType.Builder.<RiftHostEntity>of(RiftHostEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
                     .clientTrackingRange(12).updateInterval(20).noSave().noSummon().fireImmune().build("rift_host"));
+    /** Opened by the altar. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RitualRiftEntity>> RIFT = ENTITIES.register("ritual_rift",
+            () -> EntityType.Builder.<RitualRiftEntity>of(RitualRiftEntity::new, MobCategory.MISC).sized(0.5f, 0.5f)
+                    .clientTrackingRange(12).updateInterval(20).noSave().fireImmune().build("ritual_rift"));
 
     public static final DeferredHolder<StructureType<?>, StructureType<AltarRuinStructure>> RUIN = STRUCTURES.register("altar_ruin", () -> () -> AltarRuinStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> RUIN_PIECE = PIECES.register("altar_ruin",

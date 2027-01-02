@@ -108,4 +108,5 @@ def main(folder):
     (OUT / "breach_views.bbmodel").write_text(json.dumps(doc), encoding="utf-8")
 
 
-main(Path(sys.argv[1]))
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

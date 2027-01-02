@@ -210,6 +210,10 @@ public final class RiftPassage {
             return false;
         }
         final BlockPos pos = player.blockPosition();
+        // before the server has said where the player stands, they are at 0 0 0, then below the world: an empty sky showed for an instant
+        if (!level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+            return false;
+        }
         return player.isSpectator() || !player.isAlive() || level.isOutsideBuildHeight(pos.getY())
                 || mc.levelRenderer.isSectionCompiled(pos);
     }

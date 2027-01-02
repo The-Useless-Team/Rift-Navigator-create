@@ -145,15 +145,15 @@ final class ClipMesh {
      * @return coordinates of each bone, for {@link #bone}
      */
     PoseStack.Pose[] draw(PoseStack pose, MultiBufferSource buffers, int light, float shine, Play... plays) {
-        return draw(pose, buffers, light, shine, false, plays);
+        return draw(pose, buffers, light, shine, null, plays);
     }
 
-    /** @param emerging only what is in front of the origin is drawn (north side), as if the rest had not come out of a wall yet */
-    PoseStack.Pose[] draw(PoseStack pose, MultiBufferSource buffers, int light, float shine, boolean emerging, Play... plays) {
+    /** @param wall coordinates of a wall, or null: only what is in front of it is drawn (north side), as if the rest had not come out of it yet */
+    PoseStack.Pose[] draw(PoseStack pose, MultiBufferSource buffers, int light, float shine, @Nullable Matrix4f wall, Play... plays) {
         if (bones == null) {
             load();
         }
-        final Matrix4f inside = emerging ? pose.last().pose().invert(new Matrix4f()) : null;
+        final Matrix4f inside = wall == null ? null : wall.invert(new Matrix4f());
         final PoseStack.Pose[] poses = new PoseStack.Pose[bones.size()];
         final Vector3f move = new Vector3f(), turn = new Vector3f(), size = new Vector3f(), v = new Vector3f();
         for (int i = 0; i < poses.length; i++) {

@@ -112,6 +112,10 @@ public final class Cinematic {
         for (ServerPlayer player : players) {
             mark(player, id, true);
             send(player, TIMED.contains(id) ? scene.onTime() : scene, wait + scene.length() + AFTER);
+            if (wait > 0) {
+                // the vortex lasts at least that long
+                RiftVoice.hidden(player, wait - 25);
+            }
         }
         TheRift.LOGGER.info("Cinematique {} : {} joueur(s), {} ticks", id, players.size(), scene.length());
     }

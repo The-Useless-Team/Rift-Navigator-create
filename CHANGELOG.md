@@ -4,6 +4,9 @@ All notable changes to The Rift. Minecraft 1.21.1, NeoForge.
 
 ## Unreleased
 
+- **A ritual to force your way into The Rift**, once the Ender Dragon is beaten. How is for you to find out. The Rift Creature comes to take those who perform it, drags them into its world and greets them itself.
+  Found only in chunks never explored before (server and players need the same jar).
+- Natural rifts, which opened in front of players and pulled them in, are gone, with their `naturalRifts` settings. They were off by default.
 - Creative inventory: the crowded "The Rift" tab is split into eight (machines and benches, equipment, materials and food, nature, building, furniture and decoration, temple and dungeons, creatures), next to Navigation.
 - Reef dungeon, the central temple is now one great gear puzzle. It is one storey taller and its belfry always rises above the lake. Closing a great valve still lowers the water, but the next wing only
   opens once the gears of the storey just uncovered link the driving wheel to the other one. At the bottom, the last gears start a great water wheel that empties the boss hall, flooded until then, and the
@@ -242,9 +245,6 @@ All notable changes to The Rift. Minecraft 1.21.1, NeoForge.
   never costs more than 96 CU (a generator full of basic cells). Settings: `jumps.rangeLimit` (0 = no limit, replaces
   `maxRange`), `cost.fullPriceDistance` and `cost.maxCost`.
 - Navigation console: long messages are no longer cut off, and an anchor's name no longer hides under the ship arrow.
-- **Natural rifts** (off by default, `naturalRifts.enabled` in `therift-dimension-server.toml`): once the Ender Dragon has been
-  defeated, a rift sometimes opens near a player, pulls them in and drops them on the crash island. Run while you are far: within
-  4.5 blocks there is no escape, and walls or holes will not save you.
 - Dying in The Rift keeps inventory and experience; you wake up in your bed there, or in the colony.
 - The Distress Beacon opens a rift for your friends where you came in; the Return Beacon brings you home.
 - **Rift machines**: the condenser gathers rift energy in The Rift or burns rift dust and crystals; conduits carry it to the

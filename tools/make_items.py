@@ -120,9 +120,6 @@ TEXTS = {
         "Je te vois, maintenant. Chacun de tes pas fait trembler le voile.",
         "I can see you now. Every step you take makes the veil tremble."),
     "voice.therift.dragon_4": (
-        "Bientôt, le ciel se déchirera près de toi. Tu courras. Ils courent tous.",
-        "Soon the sky will tear open beside you. You will run. They all do."),
-    "voice.therift.dragon_4_jump": (
         "Un jour, l'un de tes sauts ne finira pas où tu l'attends. Il finira chez moi.",
         "One day, one of your jumps will not end where you expect. It will end with me."),
     "voice.therift.dragon_5": (
@@ -230,10 +227,7 @@ TEXTS = {
     "gui.therift.anchor.rescue_only": (
         "Un vaisseau a fait naufrage dans The Rift. Cette ancre ouvre une faille à pied, à sens unique, vers l'île où il est tombé.",
         "A ship has been wrecked in The Rift. This anchor opens a one-way rift, on foot, to the island where it fell."),
-    "message.therift.natural_rifts_awake": (
-        "Des failles peuvent désormais s'ouvrir près de vous, en surface, et vous aspirer dans The Rift.",
-        "Rifts can now open near you, on the surface, and pull you into The Rift."),
-    "entity.therift.natural_rift": ("Faille", "Rift"),
+    "entity.therift.foot_rift": ("Faille", "Rift"),
     "entity.therift.village_rift": ("Faille", "Rift"),
     "message.therift.arrival": (
         "La faille vous a recraché sur une île inconnue. Une balise de détresse gît à vos pieds.",

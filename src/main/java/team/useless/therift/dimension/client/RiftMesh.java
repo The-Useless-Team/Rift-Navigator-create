@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Drawing of a rift, shared by ship rifts and natural rifts: the sky cracks like a pane, pieces pop out, then the canvas tears and
+ * Drawing of a rift, shared by ship rifts and rifts crossed on foot: the sky cracks like a pane, pieces pop out, then the canvas tears and
  * reveals the other world (images shifted according to the look, not a live view). On closing, threads sew the tear back up and the
  * shards return.
  * <p> Local coordinates: a = width, b = height, c = along the normal. Everything is computed every frame from the time and the seed.
@@ -26,10 +26,15 @@ public final class RiftMesh {
     /**
      * Everything needed to draw a rift; {@code eye} is the camera seen from the centre of the rift, in the world. {@code bare}: the tear
      * alone, without a cracked pane or shards around it (title screen, the team's choice). {@code home}: the normal world is seen in the
-     * rift, whatever its colour (in The Rift, and on the title screen, whose scenery is The Rift).
+     * rift, whatever its colour (in The Rift, and on the title screen, whose scenery is The Rift). {@code abyss}: the home of the Creature.
      */
     public record Look(float width, float height, int color, Vec3 normal, int seed, float open, float closing,
-                       boolean preview, float seconds, Vec3 eye, boolean bare, boolean home) {
+                       boolean preview, float seconds, Vec3 eye, boolean bare, boolean home, boolean abyss) {
+        public Look(float width, float height, int color, Vec3 normal, int seed, float open, float closing, boolean preview,
+                    float seconds, Vec3 eye, boolean bare, boolean home) {
+            this(width, height, color, normal, seed, open, closing, preview, seconds, eye, bare, home, false);
+        }
+
         public Look(float width, float height, int color, Vec3 normal, int seed, float open, float closing, boolean preview,
                     float seconds, Vec3 eye) {
             this(width, height, color, normal, seed, open, closing, preview, seconds, eye, false, false);
@@ -95,7 +100,7 @@ public final class RiftMesh {
         final Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(rift.getPosition(partialTick)).subtract(rift.offset());
         draw(new Look(rift.riftWidth(), rift.riftHeight(), rift.color(), rift.normal(),
                 (int) (rift.getUUID().getLeastSignificantBits() & 0x3FF), open, rift.closing(partialTick), rift.isPreview(),
-                (rift.tickCount + partialTick) / 20f, eye, rift.isBare(), rift.leadsHome() && RiftWorld.isRift(rift.level())), pose.last().pose(), buffers, second);
+                (rift.tickCount + partialTick) / 20f, eye, rift.isBare(), rift.leadsHome() && RiftWorld.isRift(rift.level()), rift.opensOnAbyss()), pose.last().pose(), buffers, second);
     }
 
     public static void draw(Look look, Matrix4f matrix, MultiBufferSource buffers, RenderType second) {
@@ -128,7 +133,7 @@ public final class RiftMesh {
         lite = mix(base, new float[]{1f, 1f, 1f}, 0.78f);
         rim = mix(base, new float[]{1f, 1f, 1f}, 0.93f);
         // Scenery: the one with the nearest colour (The Rift, Nether, End; colours adjustable in the config)
-        view = look.home() ? RiftLayers.OVERWORLD : base[0] > base[2] * 1.2f ? RiftLayers.NETHER : base[1] > base[2] * 1.1f ? RiftLayers.END : RiftLayers.RIFT;
+        view = look.abyss() ? RiftLayers.ABYSS : look.home() ? RiftLayers.OVERWORLD : base[0] > base[2] * 1.2f ? RiftLayers.NETHER : base[1] > base[2] * 1.1f ? RiftLayers.END : RiftLayers.RIFT;
 
         q = clamp(look.closing());
         o = q > 0 ? 1f : look.preview() ? look.open() / RiftView.CRACK_END * PREVIEW_END : look.open();
