@@ -96,6 +96,7 @@ public final class ReefWorks {
             ReefMill.clear();
         });
         ReefArena.register();
+        team.useless.therift.dimension.entity.DeepHermit.register();
         ReefTemple.register();
         ReefGates.register();
         ReefTraps.register();

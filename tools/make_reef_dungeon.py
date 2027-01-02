@@ -287,6 +287,9 @@ def items():
 
 def tags():
     merge_tag(DATA / "tags/block/dungeon.json", ids(list(NAMES)))
+    # worn in the water of the Deep Hermit, a plaque says that they give no air there (the other ways of breathing are seen without a list)
+    write(DATA / "tags/item/underwater_breathing.json", {"replace": False, "values": ["minecraft:turtle_helmet"] + [
+        {"id": f"create:{k}_diving_helmet", "required": False} for k in ("copper", "netherite")]})
     for name in NAMES:
         entry = {"type": "minecraft:item", "name": f"{NS}:{name}"}
         table(name, [{"rolls": 1, "bonus_rolls": 0, "entries": [entry], "conditions": [{"condition": "minecraft:survives_explosion"}]}])
@@ -483,6 +486,7 @@ TEXTS = {
     "message.therift.reef_protected": ("L'Ermite protège ces murs", "The Hermit protects these walls"),
     "message.therift.reef_dry": ("Le passage du lac est à sec", "The way across the lake is dry"),
     "message.therift.reef_no_escape": ("Les grilles de l'arène te retiennent", "The gates of the arena hold you back"),
+    "message.therift.deep_no_air": ("Ni potion ni casque ne donne d'air dans cette eau", "No potion or helmet gives air in this water"),
     "message.therift.fountain_cost": ("Il faut une plaque de carapace ou un cristal de faille", "It needs a carapace plate or a rift crystal"),
     "message.therift.flood_clock": ("Crue : %s s", "Flood: %s s"),
     "message.therift.guardians_locked": ("Quatre alcôves, quatre sceaux : %s sur 4", "Four alcoves, four seals: %s of 4"),

@@ -1070,6 +1070,7 @@
   "message.therift.reef_protected": "The Hermit protects these walls",
   "message.therift.reef_dry": "The way across the lake is dry",
   "message.therift.reef_no_escape": "The gates of the arena hold you back",
+  "message.therift.deep_no_air": "No potion or helmet gives air in this water",
   "message.therift.fountain_cost": "It needs a carapace plate or a rift crystal",
   "message.therift.flood_clock": "Flood: %s s",
   "message.therift.guardians_locked": "Four alcoves, four seals: %s of 4",

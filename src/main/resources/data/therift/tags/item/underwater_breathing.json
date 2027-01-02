@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:turtle_helmet",
+    {
+      "id": "create:copper_diving_helmet",
+      "required": false
+    },
+    {
+      "id": "create:netherite_diving_helmet",
+      "required": false
+    }
+  ]
+}

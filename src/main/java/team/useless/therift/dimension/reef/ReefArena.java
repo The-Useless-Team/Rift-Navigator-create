@@ -801,6 +801,22 @@ public final class ReefArena {
         }
     }
 
+    /** These eyes are under a great bell of a cistern, and it still has air. */
+    public static boolean hasAir(ServerLevel level, Vec3 eyes) {
+        final BlockPos at = BlockPos.containing(eyes);
+        final ReefSite site = site(level, at, true);
+        if (site == null) {
+            return true;
+        }
+        final BlockPos eye = site.toLocal(at);
+        for (int[] b : places(site)) {
+            if (ReefDungeon.isPocket(eye.getX(), eye.getY(), eye.getZ(), new int[][]{b}) && ready(level, site.toWorld(b[0], ReefDungeon.CY + 4, b[1]))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static void ring(ServerLevel level, ReefSite site, BlockPos p, ServerPlayer player) {
         for (int i = 0; i < 4; i++) {
             if (p.getX() != places(site)[i][0] || p.getZ() != places(site)[i][1]) {
