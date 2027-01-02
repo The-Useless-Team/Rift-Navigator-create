@@ -1070,6 +1070,7 @@
   "message.therift.reef_protected": "L'Ermite protège ces murs",
   "message.therift.reef_dry": "Le passage du lac est à sec",
   "message.therift.reef_no_escape": "Les grilles de l'arène te retiennent",
+  "message.therift.deep_no_air": "Ni potion ni casque ne donne d'air dans cette eau",
   "message.therift.fountain_cost": "Il faut une plaque de carapace ou un cristal de faille",
   "message.therift.flood_clock": "Crue : %s s",
   "message.therift.guardians_locked": "Quatre alcôves, quatre sceaux : %s sur 4",

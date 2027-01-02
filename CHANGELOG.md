@@ -29,6 +29,7 @@ All notable changes to The Rift. Minecraft 1.21.1, NeoForge.
 - Hermit of the Depths: the fight is new, and harder. At 70% health the water swallows the whole cistern, up to the ceiling. The only air is under the great bells that still shine; it runs out as you
   breathe it, and it escapes when you ring the bell or when the Hermit bursts out of the floor right beside it. Each burst also brings down the column it touches. Below 35% the drain opens: the whirlpool pulls
   you in unless a column shelters you, and sweeps the Hermit round the room. Ring a bell just as it passes in front to throw it onto the drain; the third time, its shell breaks for good. Its blows hit harder.
+  In that water nothing else gives air: water breathing potions, conduits, Respiration, turtle shells and Create's diving helmets do nothing until the fight is over, and a message says so.
   The bells and columns have moved, so you see it as soon as you walk in. On an already explored island, run `/rift reef rebuild` once (server and players need the same jar).
 - Hermits: they no longer get stuck behind the bases of their arena. The Lagoon Hermit's water jet, claw and sweep no longer go through them, and the red zone stops where the jet does.
 - Reef dungeon: the server no longer freezes for several seconds when a player first gets there after a restart. Dropped right in front of it, the dungeon wakes up a few seconds later.

@@ -1,6 +1,8 @@
 package team.useless.therift.dimension.entity;
 
+import team.useless.therift.TheRift;
 import team.useless.therift.dimension.content.SoundContent;
+import team.useless.therift.dimension.network.NoticePayload;
 import team.useless.therift.dimension.reef.ReefArena;
 import team.useless.therift.dimension.reef.ReefSite;
 import team.useless.therift.dimension.rift.Cinematic;
@@ -10,24 +12,35 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 /**
  * Deep Hermit, rematch in the cistern: its shell is a bronze bell. Only the four great bells of the room stun it, when it is near
@@ -56,6 +69,12 @@ public final class DeepHermit extends HermitBoss {
     private static final int GRIND = 40, BRUSH = 30;
     /** Middle of the room, for the client, which moves its own player. */
     private static final EntityDataAccessor<Vector3f> DRAIN_AT = SynchedEntityData.defineId(DeepHermit.class, EntityDataSerializers.VECTOR3);
+    /** Layers of water in the room, for both sides: below them, only a bell gives air ({@link #chokes}). */
+    private static final EntityDataAccessor<Integer> WATER = SynchedEntityData.defineId(DeepHermit.class, EntityDataSerializers.INT);
+    /** Those whose room holds water, client and server alike. */
+    private static final Set<DeepHermit> FLOODED = ConcurrentHashMap.newKeySet();
+    /** Gear that gives air elsewhere: only used to tell its owner that it does nothing here. */
+    private static final TagKey<Item> BREATHERS = TagKey.create(Registries.ITEM, TheRift.id("underwater_breathing"));
 
     private record Wave(Vec3 from, int since, Set<UUID> hit) {
     }
@@ -67,6 +86,8 @@ public final class DeepHermit extends HermitBoss {
     @Nullable
     private Player prey;
     private Action last = Action.IDLE;
+    /** Players already told that their gear gives no air. */
+    private final Set<UUID> told = new HashSet<>();
 
     public DeepHermit(EntityType<? extends DeepHermit> type, Level level) {
         super(type, level, true);
@@ -82,6 +103,7 @@ public final class DeepHermit extends HermitBoss {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DRAIN_AT, new Vector3f());
+        builder.define(WATER, 0);
     }
 
     /** Each bell of the whirlpool opens a third of what is left: no blow skips one. */
@@ -542,6 +564,17 @@ public final class DeepHermit extends HermitBoss {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide) {
+            entityData.set(WATER, depth);
+            if (depth == 0) {
+                told.clear();
+            }
+        }
+        if (entityData.get(WATER) > 0 && isAlive()) {
+            FLOODED.add(this);
+        } else {
+            FLOODED.remove(this);
+        }
         if (level().isClientSide && isAlive() && action() == Action.MAELSTROM) {
             for (Player player : level().players()) {
                 if (player.isLocalPlayer() && !player.isCreative() && !player.isSpectator()) {
@@ -549,6 +582,73 @@ public final class DeepHermit extends HermitBoss {
                 }
             }
         }
+    }
+
+    /**
+     * In its water nothing gives air but the bells (the team, 2 January 2027): neither potion, conduit, enchantment, turtle shell, diving helmet nor a door placed
+     * under water. First and last listeners: the first one lets the others believe that all is well, so that a diving helmet does not empty its tank for nothing.
+     */
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (LivingBreatheEvent event) -> {
+            if (event.getEntity() instanceof Player player && chokes(player) != null) {
+                event.setCanBreathe(true);
+                event.setRefillAirAmount(0);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingBreatheEvent event) -> {
+            final DeepHermit hermit = event.getEntity() instanceof Player player ? chokes(player) : null;
+            if (hermit != null) {
+                event.setCanBreathe(false);
+                event.setConsumeAirAmount(1);
+                if (event.getEntity() instanceof ServerPlayer player) {
+                    hermit.smother(player);
+                }
+            }
+        });
+    }
+
+    /** The Hermit whose water leaves this player without air, or null: out of the water, under a bell that still has some, or no fight. */
+    @Nullable
+    private static DeepHermit chokes(Player player) {
+        if (FLOODED.isEmpty() || player.getAbilities().invulnerable || player.isSpectator()) {
+            return null;
+        }
+        for (DeepHermit hermit : FLOODED) {
+            if (hermit.level() != player.level() || !hermit.isAlive() || hermit.isRemoved()) {
+                continue;
+            }
+            final Vec3 eye = player.getEyePosition(), middle = new Vec3(hermit.entityData.get(DRAIN_AT));
+            if (eye.y < middle.y || eye.y > middle.y + DEPTH + 2 || Math.hypot(eye.x - middle.x, eye.z - middle.z) > ReefArena.radius(true) + 1) {
+                continue;
+            }
+            if (!player.getEyeInFluidType().isAir()) {
+                return hermit;
+            }
+            // dry, but under the surface: a bell, or a hole made with a block; the client does not know the bells, the server corrects it
+            return player.level() instanceof ServerLevel server && eye.y < middle.y + hermit.entityData.get(WATER) - 1 && !ReefArena.hasAir(server, eye) ? hermit : null;
+        }
+        return null;
+    }
+
+    /** What should have helped spits out its air, and a plaque says why, once per fight. */
+    private void smother(ServerPlayer player) {
+        if (!MobEffectUtil.hasWaterBreathing(player) && player.getAttributeValue(Attributes.OXYGEN_BONUS) <= 0 && !player.getItemBySlot(EquipmentSlot.HEAD).is(BREATHERS)) {
+            return;
+        }
+        final boolean first = told.add(player.getUUID());
+        if (first) {
+            NoticePayload.show(player, "deep_no_air");
+            player.level().playSound(null, player.blockPosition(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.PLAYERS, 1.5f, 1.6f);
+        }
+        if (first || player.tickCount % 20 == 0) {
+            player.serverLevel().sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, player.getX(), player.getEyeY() + 0.5, player.getZ(), first ? 24 : 3, 0.3, 0.2, 0.3, 0.1);
+        }
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        FLOODED.remove(this);
     }
 
     /** The water gradually reaches the height set by the phase. */
