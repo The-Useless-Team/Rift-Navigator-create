@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.respawn.WakingMapItem;
 import team.useless.therift.dimension.respawn.WakingStoneBlock;
 import team.useless.therift.dimension.respawn.WakingStoneBlockEntity;
@@ -19,7 +18,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -69,13 +67,6 @@ public final class WakingStoneContent {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         ATTACHMENTS.register(modBus);
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-                event.accept(ITEM);
-                event.accept(WAYFARER_ITEM);
-                event.accept(MAP);
-            }
-        });
         WakingStones.register();
     }
 }

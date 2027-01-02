@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.village.QuarterPostBlock;
 import team.useless.therift.dimension.village.QuarterServices;
 import team.useless.therift.dimension.village.ServiceBlock;
@@ -12,7 +11,6 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +22,7 @@ import java.util.Map;
 public final class QuarterContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheRift.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
-    private static final Map<String, DeferredBlock<ServiceBlock>> BY_SERVICE = new LinkedHashMap<>();
+    static final Map<String, DeferredBlock<ServiceBlock>> BY_SERVICE = new LinkedHashMap<>();
 
     /** Entrance post of a quarter. */
     public static final DeferredBlock<QuarterPostBlock> POST = BLOCKS.registerBlock("quarter_post", QuarterPostBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
@@ -66,11 +64,6 @@ public final class QuarterContent {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-                BY_SERVICE.values().forEach(event::accept);
-            }
-        });
         QuarterServices.register();
     }
 }

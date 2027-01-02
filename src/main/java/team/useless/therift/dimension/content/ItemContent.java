@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.quest.CompassGoal;
 import team.useless.therift.dimension.quest.RiftCompassItem;
 import team.useless.therift.dimension.travel.RiftGlider;
@@ -35,7 +34,6 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.SimpleTier;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -53,7 +51,7 @@ public final class ItemContent {
             DeferredRegister.create(Registries.ARMOR_MATERIAL, TheRift.MOD_ID);
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, TheRift.MOD_ID);
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
 
     /** Machine drawn on a blueprint (identifier of the machine's item). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> BLUEPRINT_MACHINE =
@@ -167,15 +165,8 @@ public final class ItemContent {
         COMPONENTS.register(modBus);
         ARMOR_MATERIALS.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener(ItemContent::fillTab);
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(
                 () -> DispenserBlock.registerProjectileBehavior(CRYSTAL_ARROW.get())));
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-            TAB_ORDER.forEach(item -> event.accept(item.get()));
-        }
     }
 
     // --- Registration ---

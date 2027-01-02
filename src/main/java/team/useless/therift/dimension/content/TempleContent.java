@@ -3,7 +3,6 @@ package team.useless.therift.dimension.content;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.temple.EmberForgeMenu;
 import team.useless.therift.dimension.temple.Temple;
 import java.util.ArrayList;
@@ -46,7 +45,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -58,7 +56,7 @@ public final class TempleContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheRift.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, TheRift.MOD_ID);
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
 
     private static DeferredBlock<Block> keystone;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -113,11 +111,6 @@ public final class TempleContent {
         MENUS.register(modBus);
         ATTACHMENTS.register(modBus);
         TAB_ORDER.add(EMBER_HEART);
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-                TAB_ORDER.forEach(item -> event.accept(item.get()));
-            }
-        });
     }
 
     private static BlockBehaviour.Properties stone() {

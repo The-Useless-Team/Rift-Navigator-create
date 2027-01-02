@@ -2,7 +2,6 @@ package team.useless.therift.dimension.content;
 
 import com.mojang.serialization.Codec;
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.village.CastawayTrunk;
 import team.useless.therift.dimension.village.CastawayTrunkBlock;
 import java.util.EnumMap;
@@ -32,7 +31,6 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.SimpleTier;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -81,7 +79,7 @@ public final class CastawayContent {
     public static final DeferredBlock<CastawayTrunkBlock> TRUNK = BLOCKS.registerBlock("castaway_trunk", CastawayTrunkBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1, 3_600_000).sound(SoundType.WOOD)
                     .noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK));
-    private static final DeferredItem<BlockItem> TRUNK_ITEM = ITEMS.registerSimpleBlockItem(TRUNK);
+    static final DeferredItem<BlockItem> TRUNK_ITEM = ITEMS.registerSimpleBlockItem(TRUNK);
 
     /** The player has already taken their outfit; kept after death. */
     public static final Supplier<AttachmentType<Boolean>> CLAIMED = ATTACHMENTS.register("castaway_claimed",
@@ -103,16 +101,6 @@ public final class CastawayContent {
         ITEMS.register(modBus);
         MATERIALS.register(modBus);
         ATTACHMENTS.register(modBus);
-        modBus.addListener(CastawayContent::fillTab);
         CastawayTrunk.register();
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-            ARMOR.forEach(event::accept);
-            event.accept(BLADE);
-            TOOLS.forEach(event::accept);
-            event.accept(TRUNK_ITEM);
-        }
     }
 }

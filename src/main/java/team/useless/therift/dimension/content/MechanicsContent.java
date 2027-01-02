@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -15,7 +14,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -27,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MechanicsContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheRift.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
 
     public static final DeferredBlock<RiftCloudBlock> RIFT_CLOUD = block("rift_cloud", RiftCloudBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.3f).sound(SoundType.WOOL)
@@ -54,13 +52,6 @@ public final class MechanicsContent {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener(MechanicsContent::fillTab);
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-            TAB_ORDER.forEach(item -> event.accept(item.get()));
-        }
     }
 
     private static <B extends Block> DeferredBlock<B> block(String name, Function<BlockBehaviour.Properties, B> factory,

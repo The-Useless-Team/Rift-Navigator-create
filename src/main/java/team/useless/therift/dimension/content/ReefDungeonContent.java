@@ -2,7 +2,6 @@ package team.useless.therift.dimension.content;
 
 import com.mojang.serialization.MapCodec;
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.reef.TideFountain;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -44,7 +43,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -58,7 +56,7 @@ public final class ReefDungeonContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheRift.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TheRift.MOD_ID);
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
     /** For {@code /rift blocks}. */
     public static final Set<String> MECHANISMS = new LinkedHashSet<>();
 
@@ -135,11 +133,6 @@ public final class ReefDungeonContent {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-                TAB_ORDER.forEach(item -> event.accept(item.get()));
-            }
-        });
     }
 
     private static BlockBehaviour.Properties stone() {

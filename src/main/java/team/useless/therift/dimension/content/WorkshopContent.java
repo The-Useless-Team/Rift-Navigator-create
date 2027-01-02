@@ -2,7 +2,6 @@ package team.useless.therift.dimension.content;
 
 import com.mojang.serialization.MapCodec;
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -35,7 +34,6 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -47,7 +45,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class WorkshopContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheRift.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
 
     /** Place of a block in the 2 x 2 square, clockwise. */
     public enum Corner implements StringRepresentable {
@@ -105,13 +103,6 @@ public final class WorkshopContent {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener(WorkshopContent::fillTab);
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-            TAB_ORDER.forEach(item -> event.accept(item.get()));
-        }
     }
 
     private static BlockBehaviour.Properties metal() {

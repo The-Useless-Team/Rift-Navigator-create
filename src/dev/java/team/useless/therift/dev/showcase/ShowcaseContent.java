@@ -27,7 +27,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 
 /**
  * Dev showcase of The Rift's creatures (milestone 6, models only): one entity without AI and one egg per creature, in
- * the "The Rift" tab. "dev" source set: present in runClient / runServer, absent from the published jar. Touches no
+ * the "The Rift: Creatures" tab. "dev" source set: present in runClient / runServer, absent from the published jar. Touches no
  * registry of the main mod (registered directly through RegisterEvent).
  */
 @EventBusSubscriber(modid = ShowcaseContent.MOD_ID)
@@ -35,7 +35,7 @@ public final class ShowcaseContent {
 
     static final String MOD_ID = "therift";
     private static final ResourceKey<CreativeModeTab> RIFT_TAB =
-            ResourceKey.create(Registries.CREATIVE_MODE_TAB, id("dimension"));
+            ResourceKey.create(Registries.CREATIVE_MODE_TAB, id("creatures"));
 
     private static final Map<String, EntityType<ShowcaseEntity>> TYPES = new LinkedHashMap<>();
     private static final Map<EntityType<?>, Creature> BY_TYPE = new HashMap<>();

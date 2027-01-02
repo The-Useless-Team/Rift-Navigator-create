@@ -4,6 +4,7 @@ All notable changes to The Rift. Minecraft 1.21.1, NeoForge.
 
 ## Unreleased
 
+- Creative inventory: the crowded "The Rift" tab is split into eight (machines and benches, equipment, materials and food, nature, building, furniture and decoration, temple and dungeons, creatures), next to Navigation.
 - Reef dungeon, the central temple is now one great gear puzzle. It is one storey taller and its belfry always rises above the lake. Closing a great valve still lowers the water, but the next wing only
   opens once the gears of the storey just uncovered link the driving wheel to the other one. At the bottom, the last gears start a great water wheel that empties the boss hall, flooded until then, and the
   great door opens, in a new cutscene. Gears (small, medium, large) drop at random from the creatures of the dungeon, those still missing first, and one that is lost can always be found again. The

@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.bench.Bench;
 import team.useless.therift.dimension.bench.BenchBlock;
 import team.useless.therift.dimension.bench.MechanicBenchBlock;
@@ -36,7 +35,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -51,7 +49,7 @@ public final class RiggingContent {
     private static final List<Supplier<? extends Block>> BUNKS = new ArrayList<>();
     static final Supplier<BlockEntityType<BlockEntity>> BUNK = ENTITIES.register("bunk", RiggingContent::bunks);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
-    private static final List<DeferredItem<? extends BlockItem>> TAB_ORDER = new ArrayList<>();
+    static final List<DeferredItem<? extends BlockItem>> TAB_ORDER = new ArrayList<>();
     private static final List<DeferredBlock<? extends Block>> CLOTH = new ArrayList<>();
     private static final List<DeferredBlock<? extends Block>> TIMBER = new ArrayList<>();
     private static final List<DeferredBlock<? extends Block>> METAL = new ArrayList<>();
@@ -225,14 +223,7 @@ public final class RiggingContent {
         BLOCKS.register(modBus);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener(RiggingContent::fillTab);
         modBus.addListener(RiggingContent::commonSetup);
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-            TAB_ORDER.forEach(event::accept);
-        }
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {

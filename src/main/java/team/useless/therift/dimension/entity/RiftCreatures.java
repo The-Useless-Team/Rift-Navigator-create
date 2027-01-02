@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.entity;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.content.RiftPulse;
 import team.useless.therift.dimension.content.TerrainContent;
 import java.util.ArrayList;
@@ -34,7 +33,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -50,7 +48,7 @@ public final class RiftCreatures {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
     private static final Map<Supplier<? extends EntityType<? extends Mob>>, Supplier<AttributeSupplier.Builder>> ATTRIBUTES =
             new LinkedHashMap<>();
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    public static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
 
     public static final DeferredHolder<EntityType<?>, EntityType<RiftGleaner>> RIFT_GLEANER = mob("rift_gleaner",
             EntityType.Builder.of(RiftGleaner::new, MobCategory.CREATURE).sized(1.0f, 1.3f).clientTrackingRange(10),
@@ -176,11 +174,6 @@ public final class RiftCreatures {
         modBus.addListener((EntityAttributeCreationEvent event) ->
                 ATTRIBUTES.forEach((type, stats) -> event.put(type.get(), stats.get().build())));
         modBus.addListener(RiftCreatures::placements);
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == RiftDimension.TAB.getKey()) {
-                TAB_ORDER.forEach(item -> event.accept(item.get()));
-            }
-        });
         NeoForge.EVENT_BUS.addListener(SkyWhale::onLevelTick);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, SylvanGuardian::onCritical);
         NeoForge.EVENT_BUS.addListener(RiftRay::onMount);

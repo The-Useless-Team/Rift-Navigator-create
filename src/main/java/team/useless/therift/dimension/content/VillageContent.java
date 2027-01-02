@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
@@ -12,7 +11,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -28,7 +26,7 @@ public final class VillageContent {
     public static final DeferredBlock<Block> AIRSHIP_CANVAS = BLOCKS.registerSimpleBlock("airship_canvas", canvas(MapColor.SAND));
     public static final DeferredBlock<Block> WORN_AIRSHIP_CANVAS =
             BLOCKS.registerSimpleBlock("worn_airship_canvas", canvas(MapColor.TERRACOTTA_WHITE));
-    private static final List<DeferredItem<BlockItem>> TAB_ORDER = List.of(
+    static final List<DeferredItem<BlockItem>> TAB_ORDER = List.of(
             ITEMS.registerSimpleBlockItem(AIRSHIP_CANVAS), ITEMS.registerSimpleBlockItem(WORN_AIRSHIP_CANVAS));
 
     private VillageContent() {
@@ -41,14 +39,7 @@ public final class VillageContent {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
-        modBus.addListener(VillageContent::fillTab);
         modBus.addListener(VillageContent::commonSetup);
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-            TAB_ORDER.forEach(event::accept);
-        }
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {

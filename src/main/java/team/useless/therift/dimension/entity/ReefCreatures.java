@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.entity;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.content.TerrainContent;
 import team.useless.therift.dimension.world.ReefTerrain;
 import java.util.ArrayList;
@@ -33,7 +32,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -48,7 +46,7 @@ public final class ReefCreatures {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, TheRift.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
     private static final Map<Supplier<? extends EntityType<? extends Mob>>, Supplier<AttributeSupplier.Builder>> ATTRIBUTES = new LinkedHashMap<>();
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    public static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
 
     public static final DeferredHolder<EntityType<?>, EntityType<TideGrazer>> TIDE_GRAZER = mob("tide_grazer",
             EntityType.Builder.of(TideGrazer::new, MobCategory.CREATURE).sized(1.1f, 1.0f).clientTrackingRange(10),
@@ -121,11 +119,6 @@ public final class ReefCreatures {
         modBus.addListener((EntityAttributeCreationEvent event) ->
                 ATTRIBUTES.forEach((type, stats) -> event.put(type.get(), stats.get().build())));
         modBus.addListener(ReefCreatures::placements);
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == RiftDimension.TAB.getKey()) {
-                TAB_ORDER.forEach(item -> event.accept(item.get()));
-            }
-        });
     }
 
     private static void placements(RegisterSpawnPlacementsEvent event) {

@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.town;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -12,7 +11,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -39,7 +37,7 @@ public final class TownContent {
     public static final DeferredBlock<StockBlock> STOCK = BLOCKS.registerBlock("town_stock", StockBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
             .strength(-1, 3_600_000).sound(SoundType.WOOD).noLootTable().pushReaction(PushReaction.BLOCK));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TownDeskEntity>> DESK_ENTITY = ENTITIES.register("town_desk", () -> BlockEntityType.Builder.of(TownDeskEntity::new, DESK.get()).build(null));
-    private static final DeferredItem<BlockItem> DESK_ITEM = ITEMS.registerSimpleBlockItem(DESK);
+    public static final DeferredItem<BlockItem> DESK_ITEM = ITEMS.registerSimpleBlockItem(DESK);
 
     private TownContent() {
     }
@@ -50,11 +48,6 @@ public final class TownContent {
         TYPES.register(modBus);
         ENTITIES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent event) -> event.put(RESIDENT.get(), Resident.attributes().build()));
-        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-                event.accept(DESK_ITEM);
-            }
-        });
         Town.register();
     }
 }

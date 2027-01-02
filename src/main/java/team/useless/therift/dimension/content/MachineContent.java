@@ -1,7 +1,6 @@
 package team.useless.therift.dimension.content;
 
 import team.useless.therift.TheRift;
-import team.useless.therift.dimension.RiftDimension;
 import team.useless.therift.dimension.machine.BatteryBlockEntity;
 import team.useless.therift.dimension.machine.CondenserBlockEntity;
 import team.useless.therift.dimension.machine.DrillBlockEntity;
@@ -38,7 +37,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -52,7 +50,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MachineContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(TheRift.MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheRift.MOD_ID);
-    private static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
+    static final List<Supplier<? extends Item>> TAB_ORDER = new ArrayList<>();
 
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TheRift.MOD_ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, TheRift.MOD_ID);
@@ -168,16 +166,8 @@ public final class MachineContent {
         MENUS.register(modBus);
         TYPES.register(modBus);
         SERIALIZERS.register(modBus);
-        modBus.addListener(MachineContent::fillTab);
         modBus.addListener((RegisterCapabilitiesEvent event) -> capabilities(event));
         RiftNetworks.register();
-    }
-
-    private static void fillTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(RiftDimension.TAB.getKey())) {
-            TAB_ORDER.forEach(item -> event.accept(item.get()));
-            BLUEPRINTS.forEach(machine -> event.accept(BlueprintItem.of(TheRift.id(machine))));
-        }
     }
 
     private static BlockBehaviour.Properties machine() {
