@@ -57,6 +57,13 @@ final class SceneCommands {
                 Cinematic.later(rift, 40, () -> ArrivalScene.play(player, ScenePayload.Entry.FADE, 0));
                 done = "First arrival";
             }
+            case WELCOME -> {
+                final Vec3 at = Vec3.atBottomCenterOf(RiftTravel.landingCenter(rift));
+                player.stopRiding();
+                player.teleportTo(rift, at.x, at.y, at.z, -90, 0);
+                Cinematic.later(rift, 40, () -> team.useless.therift.dimension.ritual.WelcomeScene.play(player, ScenePayload.Entry.FADE, 0));
+                done = "The Creature's welcome";
+            }
             case REEF_DISCOVERY, REEF_VALVE_1, REEF_VALVE_2, REEF_VALVE_3, REEF_LAKE, REEF_GEARS_1, REEF_GEARS_2, REEF_GEARS_3, REEF_BELL, REEF_GONG, HERMIT, HERMIT_VICTORY, DEEP_HERMIT, DEEP_VICTORY -> {
                 final team.useless.therift.dimension.reef.ReefSite site = ReefCommands.closest(net.minecraft.core.BlockPos.containing(source.getPosition()));
                 if (site == null) {

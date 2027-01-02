@@ -1,0 +1,23 @@
+{
+  "structures": [
+    {
+      "structure": "therift:altar_ruin",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 14,
+    "separation": 5,
+    "salt": 70102027,
+    "locate_offset": [
+      8,
+      0,
+      8
+    ],
+    "exclusion_zone": {
+      "chunk_count": 6,
+      "other_set": "minecraft:end_cities"
+    }
+  }
+}

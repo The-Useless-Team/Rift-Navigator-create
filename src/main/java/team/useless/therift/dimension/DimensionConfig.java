@@ -13,6 +13,7 @@ public final class DimensionConfig {
     public static final String FILE = "therift-dimension-server.toml";
     public static final ModConfigSpec SPEC;
 
+    public static final ModConfigSpec.BooleanValue RITUAL_ENABLED;
     /** Disabled by default (the team's decision: you come by airship). */
     public static final ModConfigSpec.BooleanValue NATURAL_ENABLED;
     public static final ModConfigSpec.BooleanValue NATURAL_REQUIRE_DRAGON;
@@ -57,6 +58,9 @@ public final class DimensionConfig {
 
     static {
         final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        b.comment("Ritual: an altar in the ruins of the outer End islands opens a rift to The Rift, once the Ender Dragon is beaten").push("ritual");
+        RITUAL_ENABLED = b.comment("Enable it. false: the altars stay asleep").define("enabled", true);
+        b.pop();
         b.comment("Natural rifts: they open near players and pull them into The Rift").push("naturalRifts");
         NATURAL_ENABLED = b.comment("Enable them (off by default)").define("enabled", false);
         NATURAL_REQUIRE_DRAGON = b.comment("The Ender Dragon must have been defeated at least once").define("requireDragon", true);

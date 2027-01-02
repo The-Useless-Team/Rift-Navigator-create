@@ -34,6 +34,11 @@ public interface RiftView {
         return true;
     }
 
+    /** From the entity to the centre of the rift, for an entity that stands elsewhere. */
+    default Vec3 offset() {
+        return Vec3.ZERO;
+    }
+
     /** Mere announcement: the glass cracks, nothing opens. */
     default boolean isPreview() {
         return false;

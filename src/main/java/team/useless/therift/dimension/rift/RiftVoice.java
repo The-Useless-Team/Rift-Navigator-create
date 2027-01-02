@@ -177,6 +177,11 @@ public final class RiftVoice {
         }
     }
 
+    /** This scene no longer has to be played: another one has taken its place. */
+    public static void heard(ServerPlayer player, Scene scene) {
+        mark(player, scene, HEARD);
+    }
+
     private static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && RiftWorld.isRift(player.level())) {
             trigger(player, Scene.DEATH);

@@ -60,8 +60,12 @@ def models(kind):
 
 
 def breach(kind):
-    """Breach the invaders come out of (client/BreachRenderer): bones, cubes and clips as they are, like the travel cocoon."""
-    name = f"breach_{kind}"
+    """Breach the invaders come out of (client/BreachRenderer)."""
+    clip_mesh(f"breach_{kind}")
+
+
+def clip_mesh(name):
+    """Animated model of SRC for client/ClipMesh: bones, cubes and clips as they are, like the travel cocoon. Also used by make_ritual.py."""
     doc = json.loads((SRC / f"{name}.bbmodel").read_text(encoding="utf-8"))
     width, height = doc["resolution"]["width"], doc["resolution"]["height"]
     sheets = [Image.open(io.BytesIO(base64.b64decode(t["source"].split(",", 1)[1]))).convert("RGBA") for t in doc["textures"]]

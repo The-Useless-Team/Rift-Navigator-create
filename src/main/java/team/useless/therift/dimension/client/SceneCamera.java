@@ -214,6 +214,11 @@ public final class SceneCamera {
         return away();
     }
 
+    /** Moment of the path shown on screen, in ticks, for what moves with the scene; negative outside a scene. */
+    static float time() {
+        return scene == null ? -1 : Math.max(shown, 0);
+    }
+
     /** Without a fade in. */
     private static boolean sharp() {
         return scene.entry() != ScenePayload.Entry.FADE;
@@ -650,6 +655,7 @@ public final class SceneCamera {
     public static void onGui(RenderGuiEvent.Pre event) {
         if (away()) {
             draw(event.getGuiGraphics(), partial(event));
+            HostVoice.draw(event.getGuiGraphics());
             // the vortex flash is normally drawn after the interface
             RiftPassage.overlay(event.getGuiGraphics(), event.getPartialTick());
             event.setCanceled(true);

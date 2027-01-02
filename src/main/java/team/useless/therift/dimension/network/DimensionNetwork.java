@@ -9,7 +9,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** Packets of the dimension (the vortex is also used by navigation's jumps). */
 public final class DimensionNetwork {
-    private static final String VERSION = "34";
+    private static final String VERSION = "35";
 
     private DimensionNetwork() {
     }

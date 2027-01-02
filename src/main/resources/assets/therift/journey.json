@@ -39,6 +39,16 @@
           ]
         },
         {
+          "id": "adventure/knock",
+          "icon": "therift:beckoning_altar",
+          "kind": "t",
+          "group": "arrival",
+          "band": "arrival_arrival",
+          "x": 1020,
+          "y": 546,
+          "secret": true
+        },
+        {
           "id": "adventure/temple",
           "icon": "therift:temple_medallion",
           "kind": "t",
@@ -428,7 +438,7 @@
           "page": "arrival",
           "y": 374,
           "h": 372,
-          "w": 805
+          "w": 1105
         },
         {
           "id": "temple_heart",

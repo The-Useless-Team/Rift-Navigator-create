@@ -92,7 +92,7 @@ public final class RiftMesh {
         if (open <= 0.005f) {
             return;
         }
-        final Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(rift.getPosition(partialTick));
+        final Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(rift.getPosition(partialTick)).subtract(rift.offset());
         draw(new Look(rift.riftWidth(), rift.riftHeight(), rift.color(), rift.normal(),
                 (int) (rift.getUUID().getLeastSignificantBits() & 0x3FF), open, rift.closing(partialTick), rift.isPreview(),
                 (rift.tickCount + partialTick) / 20f, eye, rift.isBare(), rift.leadsHome() && RiftWorld.isRift(rift.level())), pose.last().pose(), buffers, second);

@@ -23,6 +23,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -144,9 +145,15 @@ final class ClipMesh {
      * @return coordinates of each bone, for {@link #bone}
      */
     PoseStack.Pose[] draw(PoseStack pose, MultiBufferSource buffers, int light, float shine, Play... plays) {
+        return draw(pose, buffers, light, shine, false, plays);
+    }
+
+    /** @param emerging only what is in front of the origin is drawn (north side), as if the rest had not come out of a wall yet */
+    PoseStack.Pose[] draw(PoseStack pose, MultiBufferSource buffers, int light, float shine, boolean emerging, Play... plays) {
         if (bones == null) {
             load();
         }
+        final Matrix4f inside = emerging ? pose.last().pose().invert(new Matrix4f()) : null;
         final PoseStack.Pose[] poses = new PoseStack.Pose[bones.size()];
         final Vector3f move = new Vector3f(), turn = new Vector3f(), size = new Vector3f(), v = new Vector3f();
         for (int i = 0; i < poses.length; i++) {
@@ -176,18 +183,25 @@ final class ClipMesh {
             poses[i] = pose.last().copy();
             pose.popPose();
         }
-        quads(poses, buffers.getBuffer(body), 1, light, 0, false);
+        quads(poses, buffers.getBuffer(body), 1, light, 0, false, inside);
         if (shine > 0.01f) {
-            quads(poses, buffers.getBuffer(glow), shine, LightTexture.FULL_BRIGHT, 0.002f, true);
+            quads(poses, buffers.getBuffer(glow), shine, LightTexture.FULL_BRIGHT, 0.002f, true, inside);
         }
         return poses;
     }
 
-    private void quads(PoseStack.Pose[] poses, VertexConsumer buffer, float alpha, int light, float lift, boolean litOnly) {
+    private void quads(PoseStack.Pose[] poses, VertexConsumer buffer, float alpha, int light, float lift, boolean litOnly, @Nullable Matrix4f inside) {
+        final Vector3f middle = new Vector3f();
         for (int i = 0; i < poses.length; i++) {
             for (Quad q : bones.get(i).quads) {
                 if (litOnly && !q.lit) {
                     continue;
+                }
+                if (inside != null) {
+                    middle.set(q.corners[0] + q.corners[6], q.corners[1] + q.corners[7], q.corners[2] + q.corners[8]).div(2);
+                    if (inside.transformPosition(poses[i].pose().transformPosition(middle)).z > 0) {
+                        continue;
+                    }
                 }
                 for (int k = 0; k < 4; k++) {
                     buffer.addVertex(poses[i], q.corners[3 * k] + q.normal.x * lift, q.corners[3 * k + 1] + q.normal.y * lift, q.corners[3 * k + 2] + q.normal.z * lift)

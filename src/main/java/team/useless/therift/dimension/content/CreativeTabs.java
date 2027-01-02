@@ -22,6 +22,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import team.useless.therift.TheRift;
 import team.useless.therift.dimension.entity.ReefCreatures;
 import team.useless.therift.dimension.entity.RiftCreatures;
+import team.useless.therift.dimension.ritual.RitualContent;
 import team.useless.therift.dimension.town.TownContent;
 
 /**
@@ -133,6 +134,7 @@ public final class CreativeTabs {
             });
         }
         tab.some(DungeonContent.TAB_ORDER, item -> theme(item) == null);
+        tab.output.accept(RitualContent.ALTAR_ITEM);
     }
 
     private static void creatures(Fill tab) {

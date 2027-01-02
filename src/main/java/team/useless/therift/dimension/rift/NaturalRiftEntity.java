@@ -62,6 +62,8 @@ public class NaturalRiftEntity extends Entity implements RiftView {
     private static final EntityDataAccessor<CompoundTag> SPARED =
             SynchedEntityData.defineId(NaturalRiftEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
+    /** Opened by the ritual: those it takes came of their own accord. */
+    private boolean ritual;
     /** Server: for how many ticks each player has been held near the rift. */
     private final Map<UUID, Integer> held = new HashMap<>();
     /** World time of the closing (counts even when the world no longer runs for lack of a player). */
@@ -85,6 +87,13 @@ public class NaturalRiftEntity extends Entity implements RiftView {
         level.addFreshEntity(rift);
         level.playSound(null, rift.getX(), rift.getY(), rift.getZ(), SoundContent.RIFT_WARNING.get(), SoundSource.AMBIENT, 4.0f, 0.8f);
         level.playSound(null, rift.getX(), rift.getY(), rift.getZ(), SoundContent.RIFT_OPEN.get(), SoundSource.AMBIENT, 4.0f, 1.1f);
+        return rift;
+    }
+
+    /** Rift of the ritual ({@code ritual/BeckoningAltarBlockEntity}): like a natural one, but the Creature welcomes those it takes. */
+    public static NaturalRiftEntity openRitual(ServerLevel level, Vec3 floor, float yaw, int lifetimeTicks, int pullRadius) {
+        final NaturalRiftEntity rift = open(level, floor, yaw, lifetimeTicks, pullRadius);
+        rift.ritual = true;
         return rift;
     }
 
@@ -135,12 +144,19 @@ public class NaturalRiftEntity extends Entity implements RiftView {
                 continue;
             }
             if (RiftTravel.justTravelled(traveller)) {
-                RiftTravel.keepAway(traveller);
+                if (!ritual) {
+                    // whoever called this rift is only spared for the few seconds after their last trip
+                    RiftTravel.keepAway(traveller);
+                }
                 spared.putBoolean(player.getStringUUID(), true);
                 held.remove(player.getUUID());
             } else if (tickCount >= FORMING_TICKS && (near && touches(player) || heldTooLong(player, distance, radius))) {
                 held.remove(player.getUUID());
-                RiftTravel.enter(traveller);
+                if (ritual) {
+                    RiftTravel.enterWillingly(traveller);
+                } else {
+                    RiftTravel.enter(traveller);
+                }
             }
         }
         if (!spared.equals(entityData.get(SPARED))) {

@@ -26,6 +26,8 @@ TABS["adventure"] = [
       "Enfiler la tenue laissée par un autre naufragé.", "Put on the outfit another castaway left behind."),
     A('death', 'root', 't', True, 'rift_heart', (1, 3), "Pas sans ma permission", "Not Without My Leave",
       "Mourir dans The Rift, et se relever.", "Die in The Rift, and get back up."),
+    A('knock', 'root', 't', True, 'beckoning_altar', (2, 3), "Frapper à la porte", "Knock Knock",
+      "Entrer dans The Rift de son plein gré.", "Enter The Rift of your own accord."),
     A('temple', 'castaway', 't', False, 'temple_medallion', (2, 2), "Le temple dans la montagne", "The Temple in the Mountain",
       "Entrer dans le temple de l’île.", "Enter the temple of the island."),
     A('ember_heart', 'temple', 't', False, 'ember_heart', (3, 2), "Encore chaud", "Still Warm",

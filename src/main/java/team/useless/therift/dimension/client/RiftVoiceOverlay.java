@@ -188,10 +188,7 @@ public final class RiftVoiceOverlay {
 
     /** Beep for a letter that appeared during this tick (only one per tick, none for spaces and punctuation). */
     private static void speakLetters() {
-        final String full = text(line);
-        final int before = Math.min(full.length(), (int) ((lineAge - 1) * CHARS_PER_TICK));
-        final int now = Math.min(full.length(), (int) (lineAge * CHARS_PER_TICK));
-        if (full.substring(before, now).chars().anyMatch(Character::isLetterOrDigit)) {
+        if (speaks(text(line), lineAge)) {
             play(SoundContent.VOICE_LETTER.get(), 0.8f, 0.85f + Minecraft.getInstance().level.random.nextFloat() * 0.25f);
         }
     }
@@ -453,11 +450,22 @@ public final class RiftVoiceOverlay {
         return rows;
     }
 
-    /** Current line: letters written one by one, the last two still unreadable, slight shiver. */
     private static void drawLine(GuiGraphics g, int width, int top, float phase, float time) {
+        write(g, width, top, text(line), phase, lineLength(line) - phase, time);
+    }
+
+    /** A letter of this line appears at this tick after its start. */
+    static boolean speaks(String full, int tick) {
+        final int before = Math.min(full.length(), Math.max(0, (int) ((tick - 1) * CHARS_PER_TICK)));
+        return full.substring(before, Math.min(full.length(), (int) (tick * CHARS_PER_TICK))).chars().anyMatch(Character::isLetterOrDigit);
+    }
+
+    /**
+     * A line: letters written one by one, the last two still unreadable, slight shiver.
+     * @param phase ticks since its start, {@code left} before its end
+     */
+    static void write(GuiGraphics g, int width, int top, String full, float phase, float left, float time) {
         final Font font = Minecraft.getInstance().font;
-        final String full = text(line);
-        final float left = lineLength(line) - phase;
         final float alpha = Mth.clamp(left / FADE, 0f, 1f);
         if (alpha < 0.05f) {
             return;

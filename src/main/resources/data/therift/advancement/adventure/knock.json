@@ -1,0 +1,25 @@
+{
+  "parent": "therift:adventure/root",
+  "display": {
+    "icon": {
+      "id": "therift:beckoning_altar"
+    },
+    "title": {
+      "translate": "advancements.therift.adventure.knock.title"
+    },
+    "description": {
+      "translate": "advancements.therift.adventure.knock.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "therift:milestone",
+      "conditions": {
+        "id": "adventure/knock"
+      }
+    }
+  }
+}

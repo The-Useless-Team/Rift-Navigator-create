@@ -181,6 +181,10 @@ SECTIONS = {
         "lethalRift": ("Deadly rift", "Kills whoever crosses it without sitting in a seat of the ship.",
                        "Faille mortelle", "Tue quiconque la traverse sans être assis dans un siège du vaisseau."),
     }),
+    "ritual": ("Ritual", "Rituel", {
+        "enabled": ("Altars of the End", "A rift core given to the altar of a ruin of the outer End islands opens a rift to The Rift. Off: the altars stay asleep.",
+                    "Autels de l'End", "Un noyau de faille donné à l'autel d'une ruine des îles extérieures de l'End ouvre une faille vers The Rift. Non : les autels restent endormis."),
+    }),
     "naturalRifts": ("Natural rifts", "Failles naturelles", {
         "enabled": ("Natural rifts", "They open near players and pull them into The Rift.",
                     "Failles naturelles", "Elles s'ouvrent près des joueurs et les aspirent vers The Rift."),

@@ -28,6 +28,8 @@ public final class Cinematic {
         GUARDIAN, MACHINE, VICTORY,
         /** First arrival on foot, first passage through a rift by ship. */
         ARRIVAL, CROSSING,
+        /** First arrival by the ritual: the Creature welcomes its visitor. */
+        WELCOME,
         /** Reef dungeon: discovery, each great valve, the empty lake, awakening and defeat of each Hermit, the gong. */
         REEF_DISCOVERY, REEF_VALVE_1, REEF_VALVE_2, REEF_VALVE_3, REEF_GONG,
         /** Gears of a floor of the temple linked; {@code REEF_BELL} is the last floor: the great wheel empties the arena. */

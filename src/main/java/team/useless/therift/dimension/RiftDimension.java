@@ -74,6 +74,7 @@ public final class RiftDimension {
         team.useless.therift.dimension.content.InvasionContent.register(modBus);
         team.useless.therift.dimension.content.QuarterContent.register(modBus);
         team.useless.therift.dimension.town.TownContent.register(modBus);
+        team.useless.therift.dimension.ritual.RitualContent.register(modBus);
         RiftCreatures.register(modBus);
         team.useless.therift.dimension.entity.ReefCreatures.register(modBus);
         team.useless.therift.dimension.loot.RiftFishing.register(modBus);

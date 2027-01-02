@@ -17,7 +17,7 @@ MAIN = ["root", "temple", "ember_heart", "forge", "reefs", "reef_dungeon", "lago
 # Pages: one band per theme (top, height, FR and EN name), and the place of the advancements inside.
 BANDS = {
     "arrival": {
-        "arrival": (374, 372, "Le premier jour", "Day one", dict(root=(420, 546), castaway=(720, 454), death=(720, 626))),
+        "arrival": (374, 372, "Le premier jour", "Day one", dict(root=(420, 546), castaway=(720, 454), death=(720, 626), knock=(1020, 546))),
     },
     "temple": {
         "heart": (380, 172, "La montagne", "The mountain", dict(temple=(420, 438), ember_heart=(720, 438))),

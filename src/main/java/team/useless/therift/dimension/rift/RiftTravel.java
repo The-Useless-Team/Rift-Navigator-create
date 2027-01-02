@@ -154,6 +154,19 @@ public final class RiftTravel {
      * @param to   place of arrival in The Rift, or null for the crash island's area
      */
     public static boolean enter(ServerPlayer player, @Nullable Vec3 from, @Nullable Vec3 to) {
+        return enter(player, from, to, false);
+    }
+
+    /** By the ritual: the first time, the Creature itself welcomes them. */
+    public static boolean enterWillingly(ServerPlayer player) {
+        if (!enter(player, null, null, true)) {
+            return false;
+        }
+        team.useless.therift.dimension.progress.Milestones.award(player, "adventure/knock");
+        return true;
+    }
+
+    private static boolean enter(ServerPlayer player, @Nullable Vec3 from, @Nullable Vec3 to, boolean willing) {
         final ServerLevel level = player.serverLevel();
         final ServerLevel rift = level.getServer().getLevel(RiftWorld.LEVEL);
         if (rift == null || level == rift) {
@@ -169,7 +182,9 @@ public final class RiftTravel {
             player.sendSystemMessage(Component.translatable("message.therift.arrival"));
         }
         NeoForge.EVENT_BUS.post(new RiftEntryEvent(player));
-        if (!Cinematic.seen(player, Cinematic.Id.ARRIVAL)) {
+        if (willing && !Cinematic.seen(player, Cinematic.Id.WELCOME)) {
+            team.useless.therift.dimension.ritual.WelcomeScene.play(player, ScenePayload.Entry.VORTEX, VORTEX_MS / 50 + 20);
+        } else if (!Cinematic.seen(player, Cinematic.Id.ARRIVAL)) {
             ArrivalScene.play(player, ScenePayload.Entry.VORTEX, VORTEX_MS / 50 + 20);
         }
         return true;
